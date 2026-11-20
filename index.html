@@ -2652,6 +2652,10 @@ const stocksUSA = [
   // TICKERS_USA de backend/main.py. Acciones normales (no ETF).
   {ticker:'LFST',    name:"LifeStance Health",                                dec:2, currency:'USD'},
   {ticker:'TGTX',    name:"TG Therapeutics",                                  dec:2, currency:'USD'},
+  // Agregadas a pedido (20-nov-2026). Mismos símbolos y mismo orden que en
+  // TICKERS_USA de backend/main.py. Acciones normales (no ETF).
+  {ticker:'KNSA',    name:"Kiniksa Pharmaceuticals",                          dec:2, currency:'USD'},
+  {ticker:'CON',     name:"Concentra",                                        dec:2, currency:'USD'},
   // -----------------------------------------------------------------------
   // ETF DE SECTOR E INDUSTRIA (27-ago-2026)
   // -----------------------------------------------------------------------
@@ -12823,6 +12827,8 @@ const GICS = {
   'FAST':['Industriales','Distribución industrial'], 'DELL':['Tecnología','Hardware y servidores'],
   // Agregadas a pedido (13-nov-2026).
   'LFST':['Salud','Salud mental ambulatoria'], 'TGTX':['Salud','Biotecnología'],
+  // Agregadas a pedido (20-nov-2026).
+  'KNSA':['Salud','Biotecnología'], 'CON':['Salud','Medicina laboral'],
 };
 const SIN_CLASIFICAR = 'Sin clasificar';
 // Los ETF que NO son de un sector puntual: se marcan para poder decir en
@@ -13050,6 +13056,8 @@ var FICHA_PERFILES = {
   "CNC": ["seguros_salud", "Centene: seguros de salud de Medicaid y del mercado de la ley de salud (ACA)."],
   "LFST": ["clinicas", "LifeStance: red de salud mental ambulatoria en EE.UU. (psiquiatría, psicología y terapia, en consulta y por telemedicina), pagada sobre todo por seguros."],
   "TGTX": ["biotec", "TG Therapeutics: vive de Briumvi, anticuerpo para la esclerosis múltiple recurrente que se pone por infusión dos veces al año."],
+  "KNSA": ["biotec", "Kiniksa: vive de ARCALYST (rilonacept), inyección semanal para la pericarditis recurrente; prepara un sucesor de dosis mensual (KPL-387)."],
+  "CON": ["clinicas", "Concentra: la mayor red de salud ocupacional de EE.UU. (accidentes del trabajo, exámenes preocupacionales, test de drogas), pagada por empleadores y seguros laborales."],
   "COPEC": ["cl_energia", "Empresas Copec: distribución de combustibles (Copec, Terpel) y celulosa y forestal (Arauco)."],
   "FALABELLA": ["cl_retail", "Falabella: tiendas por departamento, Sodimac, Tottus, banco y venta en línea; Chile y la región."],
   "RIPLEY": ["cl_retail", "Ripley: tiendas por departamento, banco y centros comerciales; Chile y Perú."],
