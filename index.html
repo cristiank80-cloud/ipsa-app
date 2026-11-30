@@ -134,6 +134,18 @@
     margin-left:auto; border:0; background:transparent; cursor:pointer; padding:0;
     font-size:12px; font-weight:600; color:var(--gold); text-decoration:underline; white-space:nowrap;
   }
+  /* Lista de "esperando entrada" en Mi Cartera (30-nov-2026): precio de hoy,
+     objetivo y el comentario de qué se espera, por acción. */
+  .cea-lista{flex-basis:100%; list-style:none; margin:4px 0 0; padding:0;}
+  .cea-fila{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:6px 0;
+            border-top:1px solid rgba(144,111,55,0.18); font-size:12px; color:var(--ink-dim);}
+  .cea-tk{font-weight:700; color:var(--ink); min-width:52px;}
+  .cea-fila b{color:var(--ink);}
+  .cea-dist{color:var(--ink-faint);}
+  .cea-cond{flex-basis:100%; font-style:italic; color:var(--ink);}
+  .cea-faint{color:var(--ink-faint); font-style:normal;}
+  .esp-hoy{font-size:11.5px; font-weight:600; color:var(--ink); font-family:var(--mono, inherit);}
+  .esp-hoy--sin{font-weight:400; color:var(--ink-faint);}
   .cartera-buscador-wrap{position:relative;}
   .cartera-buscador-wrap .cartera-buscador{padding-right:34px;}
   .cartera-buscador-x{
@@ -434,6 +446,8 @@
                 border-radius:5px; background:var(--bg-field); font-size:11.5px; color:var(--ink); font-family:inherit;}
   .esp-cond-inp:hover{border-color:var(--hairline);}
   .esp-cond-inp:focus{border-color:var(--gold); outline:none; background:var(--bg-panel);}
+  /* Con comentario escrito se lee como texto, no como un campo vacío. */
+  .esp-cond-inp:not(:placeholder-shown){font-weight:600; font-style:italic; background:rgba(144,111,55,0.08);}
   .esp-deshacer{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 11px; margin-bottom:8px;
                 border-radius:8px; background:var(--ink); color:var(--bg-panel); font-size:11.5px;}
   .esp-deshacer button{font-size:10.5px; padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,.35);
@@ -2818,6 +2832,21 @@ function nuevoStockWatch(ticker, nombre){
   };
 }
 let stateWatch = watchlist.map(w => nuevoStockWatch(w.ticker, w.name));
+
+// ---- Una acción de la watchlist que después entró a la grilla (30-nov-2026)
+// LFST se mandó a la watchlist y el 13-nov entró a la grilla fija de EE.UU.
+// Quedaba DOS veces en todosLosStocks(): dos tarjetas (una sin precio) y el
+// riesgo de mostrar el precio de una y el estado de la otra. agregarAWatchlist
+// ya impide sumar algo que está en la grilla, pero no limpia lo que estaba
+// antes. Esto corre al abrir: la grilla manda y la watchlist suelta el cupo.
+(function soltarWatchlistQueYaEstaEnGrilla(){
+  const antes = watchlist.length;
+  watchlist = watchlist.filter(w => !estaEnGrilla(w.ticker));
+  if(watchlist.length === antes) return;
+  stateWatch = stateWatch.filter(s => !estaEnGrilla(s.ticker));
+  guardarWatchlist();
+  setTimeout(() => { try { sincronizarWatchlist(); } catch(e){} }, 0);
+})();
 
 // Le dice al servidor a quién más pedirle precio. Mismo patrón que
 // sincronizarAlertasPrecio(): el teléfono es la fuente de verdad y el
@@ -11480,6 +11509,7 @@ function esperaRupturaHTML(tk, reg, s, moneda, restantes, vencida, conPos, enWat
       <div class="esp-head">
         <span class="esp-tk" data-accion="esp-abrir" data-ticker="${tk}">${tk}</span>
         <span style="font-size:10.5px;color:var(--ink-faint);">${s ? s.name : ''}</span>
+        ${precioHeadEspHTML(s, moneda)}
         ${fichaChipHTML(tk, {prio:true})}
         ${enWatch ? '<span class="esp-watch" title="No está en tu grilla: la app le pide precio aparte, gracias a tu watchlist personal">watchlist</span>' : ''}
         ${chipReporteEsperaHTML(reg)}
@@ -11550,7 +11580,13 @@ function fijarMaxPreviosPendientes(){
   return cambio;
 }
 
+function precioHeadEspHTML(s, moneda){
+  if(s && typeof s.price === 'number') return `<span class="esp-hoy" title="Precio actual">Hoy ${fmtMoneda2(s.price, moneda)}</span>`;
+  return '<span class="esp-hoy esp-hoy--sin">precio: pidiendo…</span>';
+}
+
 function esperaHTML(){
+  setTimeout(vigilarEsperasSinPrecio, 0);
   const tickers = Object.keys(espera).sort();
   const filas = tickers.map(tk => {
     const reg = espera[tk];
@@ -11576,6 +11612,7 @@ function esperaHTML(){
       <div class="esp-head">
         <span class="esp-tk" data-accion="esp-abrir" data-ticker="${tk}">${tk}</span>
         <span style="font-size:10.5px;color:var(--ink-faint);">${s ? s.name : ''}</span>
+        ${precioHeadEspHTML(s, moneda)}
         ${fichaChipHTML(tk, {prio:true})}
         ${enWatch ? '<span class="esp-watch" title="No está en tu grilla: la app le pide precio aparte, gracias a tu watchlist personal">watchlist</span>' : ''}
         ${chipReporteEsperaHTML(reg)}
@@ -11584,7 +11621,7 @@ function esperaHTML(){
       </div>
       <div class="esp-cond">
         ${condicionInputHTML(tk, reg, 'Sin condición escrita — escríbela acá')}
-        ${precioHoy !== null ? `<br>Hoy: <b>${fmtMoneda2(precioHoy, moneda)}</b>${distancia ? ` (${distancia} del objetivo)` : ''}` : ''}
+        ${distancia ? `<br><span style="color:var(--ink-faint);">Hoy está ${distancia} respecto de tu precio de entrada.</span>` : ''}
         ${restantes !== null && !vencida ? `<br><span style="color:var(--ink-faint);">Quedan ${restantes} días de los ${reg.dias || ESPERA_DIAS_DEFAULT}.</span>` : ''}
         ${conPos ? `<br><span style="color:var(--copper);">Ya tienes esta acción — acá la alerta es tu stop, no una entrada. Sácala de esta lista.</span>` : ''}
       </div>
@@ -13611,32 +13648,90 @@ function ofrecerLimpiarObjetivos(ticker){
 // Aviso en Mi Cartera con los objetivos que quedaron sueltos. Mismo criterio
 // que se uso con la caja sin asignar: si algo esta activo, tiene que poder
 // verse y corregirse desde la pantalla, no solo desde el correo.
-// Recordatorio de que hay acciones esperando entrada (23-sep-2026).
+// Acciones esperando entrada, en Mi Cartera.
 //
-// POR QUE EXISTE: ese listado se fue a vivir solo a "A seguir", y una
-// pestaña en la que no hay nada urgente es una pestaña que se deja de
-// abrir. Mi Cartera si se abre todos los dias, asi que el recordatorio va
-// aca -- pero como UNA linea, no como una copia de la lista: si se
-// duplicara el listado, en dos semanas habria dos versiones distintas de la
-// misma verdad.
+// 23-sep-2026: era UNA línea (cuántas hay + botón), para no duplicar la lista
+// de "A seguir". 30-nov-2026, a pedido: ahora va una fila por acción con el
+// precio de hoy, el objetivo y el comentario ("¿qué esperas?"). Sigue siendo
+// solo LECTURA: se edita en "A seguir", así que no hay dos versiones de la
+// misma verdad -- las dos pantallas leen el mismo `espera`.
 //
-// Solo dice cuantas hay y ofrece ir. La lista, y la decision, siguen siendo
-// de "A seguir".
+// Antes estas mismas acciones salían además en "Objetivos que siguen sonando
+// sin que tengas la acción", porque su precio de entrada se guarda como
+// alerta de precio. No son huérfanas: son entradas. Ese aviso las excluye.
+
+// Una acción en espera que no está en la grilla ni en la watchlist no tenía
+// precio en la app NI en el servidor (que solo cotiza grilla + watchlist), así
+// que su aviso de entrada nunca podía sonar. Se le pide la cotización y, si es
+// de EE.UU. y hay cupo, se suma a la watchlist para que el servidor la vigile.
+const _espPidiendo = new Set();
+const _espIntentado = {};
+function vigilarEsperasSinPrecio(){
+  Object.keys(espera || {}).forEach(tk => {
+    if(estaEnGrilla(tk) || estaEnWatchlist(tk) || _espPidiendo.has(tk)) return;
+    if(_espIntentado[tk] && Date.now() - _espIntentado[tk] < 10 * 60 * 1000) return;
+    _espPidiendo.add(tk);
+    _espIntentado[tk] = Date.now();
+    pedirQuoteAccion(tk).then(r => {
+      if(!r || !r.ok) return;
+      let s = todosLosStocks().find(x => x.ticker === tk);
+      if(!s){ s = nuevoStockFicha(tk, tk, r.currency); stateFicha.push(s); }
+      aplicarQuoteAStock(s, r.quote);
+      const esUsa = (r.currency || s.currency) === 'USD';
+      if(esUsa && watchlist.length < WATCHLIST_MAX && !estaEnGrilla(tk) && !estaEnWatchlist(tk)){
+        const w = agregarAWatchlist(tk, s.name);
+        // El mercado de la alerta se adivinaba 'CLP' cuando el ticker no
+        // estaba en ninguna lista: re-sincronizar la manda como USD.
+        if(w.ok) sincronizarAlertasPrecio();
+      }
+      if(ambienteActivo === 'seguir' && typeof renderAmbienteSeguir === 'function') renderAmbienteSeguir();
+      if(ambienteActivo === 'cartera' && typeof renderAmbienteCartera === 'function') renderAmbienteCartera();
+    }).catch(() => {}).finally(() => _espPidiendo.delete(tk));
+  });
+}
+
 function carteraEsperaAvisoHTML(){
-  const tks = Object.keys(espera || {});
+  setTimeout(vigilarEsperasSinPrecio, 0);
+  const tks = Object.keys(espera || {}).sort();
   if(!tks.length) return '';
   const n = tks.length;
-  // Los primeros tres nombres alcanzan para reconocer de que se trata sin
-  // que la linea se parta en el telefono.
-  const muestra = tks.slice(0, 3).join(', ') + (n > 3 ? ` y ${n - 3} más` : '');
+  const filas = tks.map(tk => {
+    const reg = espera[tk] || {};
+    const s = todosLosStocks().find(x => x.ticker === tk);
+    const mon = s ? (s.currency === 'USD' ? 'USD' : 'CLP') : (/\.SN$/i.test(tk) ? 'CLP' : 'USD');
+    const hoy = (s && typeof s.price === 'number') ? s.price : null;
+    let obj = null, objTxt;
+    if(esRuptura(reg)){
+      obj = (typeof reg.maxPrevio === 'number' && reg.maxPrevio > 0) ? reg.maxPrevio : null;
+      objTxt = obj !== null ? 'espera ruptura de ' + fmtMoneda2(obj, mon) : 'ruptura sin máximo previo';
+    } else {
+      obj = (typeof reg.precio === 'number' && reg.precio > 0) ? reg.precio : null;
+      objTxt = obj !== null ? (reg.dir === 'sube' ? 'entra si sube a ' : 'entra si baja a ') + '<b>' + fmtMoneda2(obj, mon) + '</b>'
+                            : 'sin precio de entrada';
+    }
+    const pct = (hoy !== null && obj) ? (hoy / obj - 1) * 100 : null;
+    const dist = pct !== null ? ` <span class="cea-dist">(hoy ${pct > 0 ? '+' : ''}${fmtNum(pct, 1)}% vs. objetivo)</span>` : '';
+    const hoyTxt = hoy !== null ? `Hoy <b>${fmtMoneda2(hoy, mon)}</b>`
+      : `<span class="cea-faint">${_espPidiendo.has(tk) ? 'precio: pidiendo…' : 'sin precio todavía'}</span>`;
+    const cond = (reg.condicion || '').trim();
+    return `<li class="cea-fila">
+        <span class="cea-tk">${tk}</span>
+        <span>${hoyTxt}</span>
+        <span>· ${objTxt}${dist}</span>
+        <span class="cea-cond">${cond ? '“' + escEsp(cond) + '”' : '<span class="cea-faint">sin comentario — escríbelo en "A seguir"</span>'}</span>
+      </li>`;
+  }).join('');
   return `<div class="cartera-espera-aviso">
-      <span>⏳ <b>${n} ${n === 1 ? 'acción esperando entrada' : 'acciones esperando entrada'}</b> — ${muestra}.</span>
+      <span>⏳ <b>${n} ${n === 1 ? 'acción esperando entrada' : 'acciones esperando entrada'}</b></span>
       <button type="button" class="cartera-espera-ir" data-ir-seguir>Ver en "A seguir" ›</button>
+      <ul class="cea-lista">${filas}</ul>
     </div>`;
 }
 
 function objetivosHuerfanosHTML(){
-  const ts = tickersConObjetivoSinPosicion();
+  // Las que están esperando entrada no son huérfanas: su alerta ES el precio
+  // de entrada, y ya se ven arriba en la lista de espera (30-nov-2026).
+  const ts = tickersConObjetivoSinPosicion().filter(t => !(espera && espera[t]));
   if(!ts.length) return '';
   const filas = ts.map(t =>
       '<li style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-top:1px solid rgba(0,0,0,.08);">'
