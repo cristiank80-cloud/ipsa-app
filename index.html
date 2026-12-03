@@ -218,7 +218,11 @@
   .cartera-check-stop.is-off input{cursor:default;}
   /* En el telefono "Con stop" se come el campo: queda solo el check y el
      signo (+/−). El title sigue diciendo de que se trata. */
-  @media (max-width: 600px){ .cartera-check-stop .ccs-txt{display:none;} .cartera-check-stop{padding:2px 4px;} }
+  /* Desde 3-dic-2026 es un solo check por posicion, al lado de los dos
+     campos (no dentro de cada uno). En el telefono queda la palabra: sin
+     ella, un cuadradito suelto no se entiende. */
+  .cartera-alertas > .cartera-check-stop{align-self:flex-start; margin-top:5px;}
+  @media (max-width: 600px){ .cartera-check-stop{padding:2px 4px;} }
   /* "Si se cumple este precio, tu posicion vale X, que es +Y% de lo que
      pagaste." Tenue como .cartera-riesgo: es contexto del campo de arriba,
      no un dato que compita con el. El % va en color (verde/cobre) porque es
@@ -317,6 +321,11 @@
   .tc-leyenda i{display:inline-block; width:9px; height:3px; border-radius:2px; margin-right:5px; vertical-align:2px;}
   .tc-pie{font-size:10px; color:var(--ink-faint); margin:7px 2px 0; line-height:1.55;}
   .cartera-row.tc-destacada{box-shadow:0 0 0 2px var(--gold);}
+  /* Origen de la posición: del reporte o por cuenta propia (3-dic-2026). */
+  .chip-origen{display:inline-block; flex-shrink:0; font-family:'IBM Plex Sans',sans-serif; font-size:9px; font-weight:700;
+               letter-spacing:.04em; text-transform:uppercase; padding:1px 5px; border-radius:4px; border:1px solid; line-height:1.4;}
+  .chip-origen.reporte{color:var(--gold); border-color:var(--gold); background:rgba(144,111,55,0.10);}
+  .chip-origen.propia{color:var(--ink-dim); border-color:var(--hairline);}
 
   /* Resultado por plataforma: los dos numeros que ya vivian arriba de "Mis
      movimientos", ahora tambien por corredora. Van SEPARADOS del desglose de
@@ -559,6 +568,15 @@
   .rep-hist-l2{color:var(--ink-dim); margin-top:2px; word-break:break-word;}
   .rep-hist-l3{margin-top:2px;}
   .rep-segunpdf{margin-top:10px;}
+  /* Comentario del reporte (3-dic-2026): lo que dice la lámina de cada
+     ticker, tal cual. Complementa los números, no los reemplaza. */
+  .rep-coment{margin-top:6px; padding:6px 9px; border-left:2px solid var(--gold); background:rgba(144,111,55,0.06);
+              border-radius:0 6px 6px 0; font-size:11.5px; line-height:1.5; color:var(--ink-dim);}
+  .rep-coment-tit{display:block; font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin-bottom:2px;}
+  details.rep-coment{padding:4px 9px;}
+  details.rep-coment > summary{cursor:pointer; font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); list-style-position:inside;}
+  details.rep-coment[open] > summary{margin-bottom:3px;}
+  .rep-mini > details.rep-coment{grid-column:1 / -1; margin-top:0;}
   .rep-segunpdf > summary{cursor:pointer; font-size:11px; color:var(--ink-dim); margin-bottom:6px;}
   .rep-edad{font-size:11.5px; color:var(--ink-dim);}
   .rep-edad.vieja{color:var(--copper); font-weight:600;}
@@ -5530,9 +5548,22 @@ var GLOSARIO_TEMAS = [
    <li><b>⬇️ Respaldar todo:</b> descarga un archivo con todo: movimientos, caja, plan (asignación y tesis), favoritas y W-8BEN.</li>
    <li><b>⬆️ Restaurar todo:</b> reemplaza <b>todo</b> lo de este equipo con ese archivo. Sirve para pasar tus datos a otro teléfono a mano.</li>
    <li><b>⬇️ Excel:</b> tus movimientos en planilla, para mirarlos fuera de la app. No sirve para restaurar.</li></ul>`},
-  {id:'sincronizar', t:'⇄ Sincronizar entre dispositivos', donde:'Mis movimientos › botón ⇄ Sincronizar (y el texto de estado debajo)', k:'sincronizar sync telefono computador tablet contraseña otro dispositivo',
-   html:`<p>Mantiene la misma cartera en el teléfono, el computador y la tablet. Se sube cifrada con tu contraseña, que tiene que ser <b>exactamente la misma</b> en todos los equipos. Revisa al abrir la app y cada 20 segundos mientras está abierta.</p>
-   <p>La primera vez pide repo, token y contraseña: hoy el repo y el token ya no se usan (basta cualquier texto), la contraseña sí. Si los dos equipos cambiaron algo, primero descarga un respaldo y después pregunta cuál versión dejar. El texto bajo el botón dice si funciona ("Sincronizado hace X min") o qué falló. Doble clic en el botón para reconfigurar.</p>`},
+  {id:'sincronizar', t:'⇄ Sincronizar entre dispositivos', donde:'Mis movimientos › botón ⇄ Sincronizar (y el texto chico al lado)', k:'sincronizar sync telefono computador tablet contraseña otro dispositivo token github render conflicto aceptar cancelar',
+   html:`<p><b>Para qué sirve:</b> que el teléfono, el computador y la tablet muestren la misma cartera, sin pasar archivos a mano.</p>
+   <p><b>Cómo funciona, en simple:</b> cada equipo guarda su propia copia. Piensa en un buzón compartido en internet:</p>
+   <ul class="glos-lista">
+   <li><b>Al dejar:</b> el equipo pone su copia en el buzón, cerrada con candado (cifrada con tu contraseña). Nadie la puede leer sin la contraseña, ni siquiera el servidor.</li>
+   <li><b>Al sacar:</b> los otros equipos sacan esa copia, la abren con la misma contraseña y se ponen al día.</li>
+   <li><b>Cuándo pasa:</b> solo, al abrir la app, al volver a ella y cada 20 segundos mientras está abierta. Tocar ⇄ Sincronizar lo hace en ese momento.</li></ul>
+   <p><b>Ojo: un equipo no "empuja" al otro.</b> Si el teléfono está cerrado, se actualiza la próxima vez que lo abras.</p>
+   <p><b>Cuando un equipo quedó atrasado:</b></p>
+   <ul class="glos-lista">
+   <li>Primero toca ⇄ Sincronizar en el equipo <b>más al día</b> y espera que diga "Sincronizado hace 0 min".</li>
+   <li>Después abre la app en los otros.</li>
+   <li>Si los dos lados cambiaron algo, la app primero descarga un respaldo y luego pregunta. <b>Aceptar</b> = traer la versión del buzón a este equipo. <b>Cancelar</b> = mandar la de este equipo al buzón. Lee bien antes de tocar.</li></ul>
+   <p><b>La contraseña</b> tiene que ser <b>idéntica</b> en todos los equipos (mayúsculas y espacios incluidos). Si no calza, ese equipo deja de sincronizar sin hacer ruido. Para verla en un equipo que sí funciona: <b>doble clic</b> en ⇄ Sincronizar, OK, OK, y el tercer cuadro la muestra; después Cancelar. Si la pierdes en todos lados, lo guardado no se puede abrir.</p>
+   <p><b>Repo y token</b> (los dos primeros cuadros): ya no se usan, basta cualquier texto. <b>No dejes vacío el primero</b>: eso apaga la sincronización en ese equipo.</p>
+   <p><b>Si no hace nada:</b> mira el texto chico al lado del botón. "Sincronizado hace X min" es que funciona. Si dice "respondió 500", falla el servidor; lo típico es que venció el token de GitHub guardado en Render (Environment). Mientras se arregla, usa ⬇️ Respaldar todo en un equipo y ⬆️ Restaurar todo en el otro.</p>`},
 ]},
 
 {id:'ficha-accion', titulo:'La pantalla de cada acción', intro:'Lo que se abre al tocar una tarjeta, una fila de Mi Cartera o un ticker en Explorar o A seguir.', items:[
@@ -5842,6 +5873,10 @@ var GLOSARIO_TEMAS = [
    html:`<p>Una tarjeta por corredora con lo que tienes en ella y su <b>resultado en pesos</b>: lo no realizado sigue a las compras, lo realizado a la corredora donde vendiste. El resultado no suma al total de la tarjeta.</p>`},
   {id:'tabla-cartera', t:'"Mi cartera, de una" (la tabla)', donde:'Mi Cartera › Mi cartera, de una', k:'tabla resumen peso riesgo en juego ordenar',
    html:`<p>Todas tus posiciones en una tabla: títulos, compra, hoy, ganancia %, valor, peso %, stop, riesgo % y en juego, con totales. Se ordena por peso, en juego, ganancia, riesgo, corredora o ticker. Es para leer: tocar una fila baja a su tarjeta para editar.</p>`},
+  {id:'origen-posicion', t:'Etiqueta "Reporte" o "Propia"', donde:'Mi Cartera › cada posición y la tabla', k:'reporte propia cuenta propia inversapiens origen etiqueta',
+   html:`<p>Dice por qué tienes esa posición. <b>Reporte</b>: está en el reporte de Inversapiens cargado y lo sigues. <b>Propia</b>: no está en el reporte, o está pero marcaste "No lo sigo". La tabla cuenta cuántas son de cada tipo. Se actualiza sola al cargar un reporte nuevo.</p>`},
+  {id:'comentario-reporte', t:'Comentario del reporte', donde:'Reporte › cada ticker · Mi Cartera › franja del reporte', k:'comentario lamina texto reporte inversapiens idea',
+   html:`<p>Lo que dice la lámina del reporte sobre ese ticker, tal cual (por ejemplo: dónde está contra su zona y su máximo, si suben el stop, las tomas de 1/3). Complementa los números de la app, no los cambia. En Mi Cartera viene plegado: tócalo para leerlo.</p>`},
   {id:'posiciones', t:'Favoritas y posiciones (las tarjetas)', donde:'Mi Cartera › Favoritas y posiciones', k:'posiciones tarjetas buscador filtro corredora',
    html:`<p>Una fila por acción que tienes o marcaste como favorita, con un buscador y píldoras para filtrar por corredora (tocar la activa apaga el filtro). Aquí se editan los objetivos de venta.</p>`},
   {id:'fila-posicion', t:'La fila de una posición', donde:'Mi Cartera › cada posición', k:'tienes titulos pxq compra hoy porcentaje vs compra chip corredora',
@@ -5849,7 +5884,7 @@ var GLOSARIO_TEMAS = [
   {id:'objetivos', t:'"Vta si sube" y "Vta si baja"', donde:'Mi Cartera › cada posición › los dos campos', k:'objetivo venta stop sube baja alerta aviso',
    html:`<p>Los precios a los que venderías: arriba, para tomar ganancia; abajo, tu stop. <b>Son lo único que te avisa por push y correo</b> cuando el precio los cruza. Bajo cada uno, el PxQ de la posición a ese precio y su % contra tu compra.</p>`},
   {id:'con-stop', t:'Casilla "Con stop"', donde:'Mi Cartera › junto a los objetivos', k:'con stop orden puesta corredora casilla check',
-   html:`<p>Márcala cuando la orden ya está puesta en la corredora. Recuerda el precio que confirmaste: si después cambias el objetivo, se desmarca sola, porque en la corredora la orden sigue en el precio viejo hasta que la cambies.</p>`},
+   html:`<p>Una sola casilla por posición, al lado de "Vta si sube" y "Vta si baja". Márcala cuando ya pusiste en la corredora la orden de salida, hacia arriba, hacia abajo o las dos. Así ves de un vistazo a cuáles les pusiste stop.</p><p><b>No se desmarca sola</b> si cambias los precios: si mueves el objetivo, acuérdate de mover también la orden en la corredora. Desmárcala cuando la retires.</p>`},
   {id:'stop-propuesto', t:'Stop propuesto: "poner stop" / "subir stop"', donde:'Mi Cartera › cada posición › botón bajo los objetivos', k:'stop propuesto subir stop clase movil 7 asegura',
    html:`<p>La app calcula el stop según las reglas de la clase y te lo propone; <b>nunca lo mueve sola</b>. Dice cuál regla manda:</p>
    <ul class="glos-lista"><li><b>Stop de la clase:</b> el mínimo de las 2 semanas antes de tu compra, si queda más arriba que tu compra −7 %.</li>
@@ -13561,6 +13596,14 @@ function guardarAlertasPrecio(){
   catch(e){ /* si falla, los objetivos solo duran mientras la app siga abierta */ }
 }
 const alertasPrecio = cargarAlertasPrecio(); // {TICKER: {sube: num|null, baja: num|null}}
+// "Con stop": una sola marca por posicion (3-dic-2026). Las marcas viejas
+// (puestoSube/puestoBaja, cuando eran dos checks) cuentan como marcado.
+function conStopMarcado(o){
+  if(!o) return false;
+  if(o.conStop === true) return true;
+  const tiene = v => v !== null && v !== undefined && v !== '';
+  return tiene(o.puestoSube) || tiene(o.puestoBaja);
+}
 
 // ---- Objetivos huerfanos: precio objetivo de algo que ya no tienes ------
 // (sep-2026, a raiz de un correo real: "DELL subio a US$ 527,26 (objetivo
@@ -14045,6 +14088,23 @@ function exportarCarteraExcel(){
   descargarXlsx(`ipsa-cartera-${_hoyArchivo()}.xlsx`, [{nombre: 'Posiciones', filas: filasXls}]);
 }
 
+// ¿Esta posición la tienes por el reporte de Inversapiens o por cuenta
+// propia? (3-dic-2026). "Reporte" = está en el reporte cargado y lo sigues;
+// todo lo demás es "Propia", incluido lo que el reporte trae pero marcaste
+// "No lo sigo" (ahí la decisión es tuya, no del reporte).
+function origenPosicion(tk){
+  let it = null;
+  try { it = (typeof reporteIns !== 'undefined' && reporteIns) ? itemReporte(tk) : null; } catch(e){ it = null; }
+  if(!it) return {k: 'propia', t: 'Propia', title: 'No está en el reporte cargado: la tienes por cuenta propia.'};
+  if(!sigueReporte(tk)) return {k: 'propia', t: 'Propia', title: 'Está en el reporte, pero marcaste "No lo sigo": la manejas por cuenta propia.'};
+  const f = (typeof fechaCortaRep === 'function' && reporteIns.fecha) ? fechaCortaRep(reporteIns.fecha) : '';
+  return {k: 'reporte', t: 'Reporte', title: `Está en el reporte${f ? ' del ' + f : ''} y lo sigues (${it.idea.toLowerCase()}).`};
+}
+function chipOrigenHTML(tk){
+  const o = origenPosicion(tk);
+  return `<span class="chip-origen ${o.k}" title="${o.title}">${o.t}</span>`;
+}
+
 function tablaCarteraHTML(){
   const oculto = estaOculto();
   const {r, filas, tope} = datosTablaCartera();
@@ -14065,11 +14125,12 @@ function tablaCarteraHTML(){
   const corredoras = new Set();
   filas.forEach(x => x.plats.forEach(p => corredoras.add(p.id || 'sin')));
   const riesgoTotalPct = r.expTotal > 0 ? r.perdidaTotal / r.expTotal * 100 : 0;
+  const nDelReporte = filas.filter(x => origenPosicion(x.f.ticker).k === 'reporte').length;
 
   const cuerpo = filas.map(x => {
     const f = x.f;
     const clase = x.urgencia === 'alta' ? 'tc-alta' : (x.urgencia === 'media' ? 'tc-media' : 'tc-ok');
-    const chips = x.plats.length ? x.plats.map(p => chipPlat(p.id)).join(' ') : '';
+    const chips = (x.plats.length ? x.plats.map(p => chipPlat(p.id)).join(' ') + ' ' : '') + chipOrigenHTML(f.ticker);
     return `<tr class="${clase}" data-tc-ticker="${f.ticker}" title="${(x.pendiente || '').replace(/"/g, '&quot;')}">
       <th scope="row"><span class="tc-tk">${f.ticker}</span><span class="tc-nm">${chips}</span></th>
       <td>${fmtCantidad(f.cantidad, f.mon, f.ticker)}</td>
@@ -14088,7 +14149,7 @@ function tablaCarteraHTML(){
 
   const total = `<tr class="tc-total">
       <th scope="row"><span class="tc-tk">${filas.length} posiciones</span>
-        <span class="tc-nm">${corredoras.size} corredora(s)</span></th>
+        <span class="tc-nm">${corredoras.size} corredora(s) · ${nDelReporte} del reporte · ${filas.length - nDelReporte} propias</span></th>
       <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>${fmtMoneda(r.expTotal, oculto, 'CLP')}</td>
       <td>100%</td>
@@ -14104,6 +14165,7 @@ function tablaCarteraHTML(){
       <span class="alto"><b>${fmtMoneda(r.perdidaTotal, oculto, 'CLP')}</b> en juego · ${pct(riesgoTotalPct)}</span>
       ${salidas.length ? `<span class="alto"><b>${salidas.length}</b> ${salidas.length === 1 ? 'salida' : 'salidas'}</span>` : ''}
       ${sinStop.length ? `<span class="alto"><b>${sinStop.length}</b> sin stop</span>` : ''}
+      <span><b>${nDelReporte}</b> del reporte · <b>${filas.length - nDelReporte}</b> propias</span>
       ${sobre8.length ? `<span><b>${sobre8.length}</b> con el stop sobre tu ${RIESGO_MAX_PCT}%</span>` : ''}
     </p>
     <div class="tc-orden"><span class="tc-orden-k">ordenar por</span>${
@@ -14427,36 +14489,23 @@ function renderAmbienteCartera(){
         : '';
       return `<span class="cartera-pxq-obj" title="Si se cumple ${fmtMoneda2(precioObj, currency)}, tus ${fmtCantidad(pos.netoQ, currency, s.ticker)} título(s) valen ${fmtMoneda2(valor, currency)}.${detalle}">${cuerpo}</span>`;
     };
-    // ---- Check "Con stop +/-": ¿la orden esta puesta en la corredora? ----
-    // Se guarda el PRECIO confirmado, no un si/no. El check queda marcado
-    // solo mientras ese precio sea el mismo del campo: si mueves el objetivo
-    // (a mano o con el boton de la media 50) el check se apaga solo, porque
-    // en la corredora la orden sigue en el precio viejo hasta que la cambies.
-    // Sin posicion o sin precio en el campo no hay nada que confirmar.
-    const checkStopHTML = (campo, etiqueta) => {
-      const k = campo === 'sube' ? 'puestoSube' : 'puestoBaja';
-      const v = obj[campo];
-      const hay = held && v !== null && v !== undefined && v !== '' && isFinite(v);
-      const conf = obj[k];
-      const on = hay && conf !== null && conf !== undefined && Number(conf) === Number(v);
+    // ---- Check "Con stop" (unico desde 3-dic-2026) ----
+    // Una sola marca por posicion: "a esta le puse orden de salida en la
+    // corredora (arriba, abajo o las dos)". Antes eran dos checks que
+    // guardaban el PRECIO confirmado y se apagaban solos al mover el
+    // objetivo; Cristian pidio que no se desmarque al cambiar el numero y
+    // que sea uno solo. conStopMarcado() lee tambien las marcas viejas
+    // (puestoSube/puestoBaja) que lleguen de un respaldo o de otro equipo.
+    const checkStopHTML = () => {
+      const on = conStopMarcado(obj);
       const corredora = (typeof platsDePosicion === 'function')
         ? (platsDePosicion(pos) || []).map(p => p && p.id ? nombrePlat(p.id) : '').filter(Boolean).join(' / ') : '';
       const donde = corredora ? ` en ${corredora}` : ' en la corredora';
-      let title, clase;
-      if(!hay){
-        title = held ? `Escribe primero el precio de "${campo === 'sube' ? 'Vta si sube' : 'Vta si baja'}"` : 'Sin posición: no hay orden que poner';
-        clase = 'is-off';
-      } else if(on){
-        title = `Marcaste que la orden a ${fmtMoneda2(Number(v), currency)} está puesta${donde}.`;
-        clase = 'is-on';
-      } else {
-        const antes = (conf !== null && conf !== undefined && conf !== '')
-          ? ` Antes la habías marcado a ${fmtMoneda2(Number(conf), currency)}: cámbiala${donde} y vuelve a marcar.` : '';
-        title = `¿Ya pusiste la orden a ${fmtMoneda2(Number(v), currency)}${donde}?${antes}`;
-        clase = 'is-falta';
-      }
-      return `<label class="cartera-check-stop ${clase}" title="${title}">
-                <input type="checkbox" data-ticker="${s.ticker}" data-check-stop="${campo}" ${on ? 'checked' : ''} ${hay ? '' : 'disabled'}>${etiqueta}
+      const title = on
+        ? `Marcaste que tienes orden de salida puesta${donde} (arriba y/o abajo). Se queda marcada aunque cambies los precios; desmárcala cuando la retires.`
+        : `Márcala cuando pongas la orden de salida${donde}, hacia arriba y/o hacia abajo.`;
+      return `<label class="cartera-check-stop ${on ? 'is-on' : ''}" title="${title}">
+                <input type="checkbox" data-ticker="${s.ticker}" data-check-stop="1" ${on ? 'checked' : ''}><span class="ccs-txt">Con stop</span>
               </label>`;
     };
     const pxqHTML = (held && !estaOcultoPxQ())
@@ -14469,6 +14518,7 @@ function renderAmbienteCartera(){
           <button type="button" class="fav-btn ${esFav ? 'active' : ''}" data-accion="fav" data-ticker="${s.ticker}" title="Marcar como favorita">${esFav ? '★' : '☆'}</button>
           <span class="cartera-ticker mono" data-accion="abrir" data-ticker="${s.ticker}">${s.ticker}</span>
           <span class="cartera-name" data-accion="abrir" data-ticker="${s.ticker}">${s.name}</span>
+          ${held ? chipOrigenHTML(s.ticker) : ''}
           ${fichaChipHTML(s.ticker, {prio:true})}
           <span class="cartera-price-wrap" data-accion="abrir" data-ticker="${s.ticker}">
             <span class="cartera-price mono">${precioActual !== null ? fmtMoneda2(precioActual, currency) : ''}</span>
@@ -14486,7 +14536,6 @@ function renderAmbienteCartera(){
               <input type="number" step="any" min="0" inputmode="decimal" class="mono" data-ticker="${s.ticker}" data-campo="sube"
                      value="${(obj.sube !== null && obj.sube !== undefined) ? obj.sube : ''}" placeholder="—">
             </label>
-            ${held ? checkStopHTML('sube', '<span class="ccs-txt">Con stop </span>+') : ''}
             </div>
             ${pxqObjetivoHTML(subeNum)}
           </div>
@@ -14497,11 +14546,11 @@ function renderAmbienteCartera(){
               <input type="number" step="any" min="0" inputmode="decimal" class="mono" data-ticker="${s.ticker}" data-campo="baja"
                      value="${(obj.baja !== null && obj.baja !== undefined) ? obj.baja : ''}" placeholder="—">
             </label>
-            ${held ? checkStopHTML('baja', '<span class="ccs-txt">Con stop </span>−') : ''}
             </div>
             ${riesgoHTML}
             ${pxqObjetivoHTML(bajaNum)}
           </div>
+          ${held ? checkStopHTML() : ''}
         </div>
         ${montoRiesgoHTML}
         ${sugerenciaStopHTML(s, pos, obj, currency)}
@@ -14733,12 +14782,11 @@ function renderAmbienteCartera(){
   // dispositivos igual, porque va dentro de alertasPrecio.
   viewEl.querySelectorAll('[data-check-stop]').forEach(chk => {
     chk.addEventListener('change', () => {
-      const ticker = chk.dataset.ticker, campo = chk.dataset.checkStop;
+      const ticker = chk.dataset.ticker;
+      if(!alertasPrecio[ticker]) alertasPrecio[ticker] = {sube: null, baja: null};
       const o = alertasPrecio[ticker];
-      if(!o) return;
-      const k = campo === 'sube' ? 'puestoSube' : 'puestoBaja';
-      if(chk.checked && o[campo] !== null && o[campo] !== undefined) o[k] = Number(o[campo]);
-      else delete o[k];
+      delete o.puestoSube; delete o.puestoBaja;   // marcas viejas (dos checks)
+      if(chk.checked) o.conStop = true; else delete o.conStop;
       guardarAlertasPrecio();
       renderAmbienteCartera();
     });
@@ -18283,7 +18331,7 @@ function franjaReporteCarteraHTML(s, pos, obj){
   const sube = (obj && typeof obj.sube === 'number') ? obj.sube : null;
   if(it.idea === 'Vender'){
     return `<div class="rep-franja v"><span class="rep-franja-tit">Reporte ${f} · vender</span>
-      <span>${escEsp(textoVentaRep(it))}</span></div>`;
+      <span>${escEsp(textoVentaRep(it))}</span>${it.tipo === 'etf' ? comentarioRepHTML(it, true) : ''}</div>`;
   }
   const lineas = [], botones = [];
   const propBaja = it.tipo === 'etf' ? (it.d.sinPiso ? null : d.piso) : d.stop;
@@ -18307,6 +18355,7 @@ function franjaReporteCarteraHTML(s, pos, obj){
     : it.idea === 'Reducir' ? `baja a ${pctTxtRep(d.ahora)} %` : `mantener ${pctTxtRep(d.ahora)} %`);
   return `<div class="rep-franja"><span class="rep-franja-tit">Reporte ${f} · ${pesoTxt}</span>
     ${lineas.filter(Boolean).map(l => `<span>${l}</span>`).join('')}
+    ${comentarioRepHTML(it, true)}
     ${botones.length ? `<span class="rep-btns">${botones.join('')}</span>` : ''}</div>`;
 }
 
@@ -18476,6 +18525,16 @@ function zonaRep(it){
   return z;
 }
 
+// "Comentario del reporte" (3-dic-2026): el texto de la lámina del ticker
+// (lo que parsearReporte ya guardaba en d.texto). plegado=true lo deja como
+// <details> cerrado, para las filas donde abierto ocuparía demasiado.
+function comentarioRepHTML(it, plegado){
+  const tx = it && it.d && it.d.texto ? String(it.d.texto).trim() : '';
+  if(!tx) return '';
+  if(plegado) return `<details class="rep-coment"><summary>Comentario del reporte</summary>${escEsp(tx)}</details>`;
+  return `<div class="rep-coment"><span class="rep-coment-tit">Comentario del reporte</span>${escEsp(tx)}</div>`;
+}
+
 function botonNoSigoHTML(tk){
   return `<button type="button" class="rep-nosigo" data-rep-excl="${tk}">No lo sigo</button>`;
 }
@@ -18488,6 +18547,7 @@ function tarjetaVenderRep(it, pos){
       <span class="rep-nom">${escEsp(nombreRep(it))}</span>
       <span class="rep-pill v">${it.tipo === 'etf' ? `${it.d.antes} % → 0 %` : 'vender'}</span></div>
     <div class="rep-txt">${escEsp(textoVentaRep(it))}</div>
+    ${it.tipo === 'etf' ? comentarioRepHTML(it) : ''}
     ${tiene ? `<div class="rep-sub" style="margin-top:4px;">${tiene}</div>` : ''}
     <div class="rep-btns">
       <button type="button" class="rep-btn v" data-rep-ir="${it.tk}">Ver en Mi Cartera</button>
@@ -18540,6 +18600,7 @@ function filaRevisarRep(it, pos){
     <div class="rep-head"><span class="rep-tk" data-rep-abrir="${it.tk}">${it.tk}</span><span class="rep-nom">${escEsp(nombreRep(it))} · ${peso}</span></div>
     <div class="rep-txt" style="margin-top:3px;">${regla}</div>
     <div class="rep-txt" style="margin-top:2px;">${tuyo}</div>
+    ${comentarioRepHTML(it)}
     <div class="rep-btns">${btns.join('')}${botonNoSigoHTML(it.tk)}</div>
   </div>`;
 }
@@ -18573,6 +18634,7 @@ function tarjetaComprarRep(it, glob){
       <span>Peso</span><b>reporte ${d.ahora} %${tuRegla}</b>
     </div>
     ${estadoTxt ? `<div class="rep-txt">${estadoTxt}</div>` : ''}
+    ${comentarioRepHTML(it)}
     ${d.dudoso ? '<div class="rep-dudoso">Los números de esta fila no calzan con el precio de hoy: revísalos en el PDF.</div>' : ''}
     ${yaEspera && esperaDifiereDelReporte(it.tk) ? `<div class="rep-txt" style="color:var(--gold);">Tu espera en A seguir es de un reporte anterior: este cambió ${escEsp(esperaDifiereDelReporte(it.tk).texto)}.</div>` : ''}
     <div class="rep-btns">
@@ -18591,6 +18653,7 @@ function filaComprarEtfRep(it){
       <span class="rep-nom">${escEsp(nombreRep(it))} · ${d.antes > 0 ? `sube de ${d.antes} % a ${d.ahora} %` : `entra con ${d.ahora} %`}</span></div>
     <div class="rep-txt" style="margin-top:3px;">${d.piso ? `Piso: vende todo si ${d.pisoSemanal ? 'el viernes ' : ''}cierra bajo <b>${fmtRep(d.piso, it)}</b>.` : ''}
       ${d.fase ? ` Fase ${d.fase} de Weinstein.` : ''}</div>
+    ${comentarioRepHTML(it)}
     <div class="rep-btns"><a class="rep-btn c" href="#repCuadre">Ver cuánto comprar</a>${botonNoSigoHTML(it.tk)}</div>
   </div>`;
 }
@@ -18796,7 +18859,7 @@ function reportePrincipalHTML(R){
     return `<div class="rep-mini"><b data-rep-abrir="${it.tk}">${it.tk}</b><span>${fmtRep(it.d.zonaDesde, it)} – ${fmtRep(it.d.zonaHasta, it)}</span><span class="mono">${extra}</span>
       ${!espera[it.tk] ? (it.d.zonaDesde > 0 ? `<button type="button" class="rep-btn" data-rep-esperar="${it.tk}">Esperar</button>` : '<span></span>')
         : esperaDifiereDelReporte(it.tk) ? `<button type="button" class="rep-btn r" data-esp-rep-actualizar="${it.tk}" title="${escEsp(esperaDifiereDelReporte(it.tk).texto)}">Actualizar zona</button>`
-        : '<span class="rep-sub">en A seguir</span>'}</div>`;
+        : '<span class="rep-sub">en A seguir</span>'}${comentarioRepHTML(it, true)}</div>`;
   };
 
   return `<div class="plat-block">
