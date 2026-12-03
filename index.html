@@ -2688,6 +2688,7 @@ const stocksUSA = [
   // TICKERS_USA de backend/main.py. Acciones normales (no ETF).
   {ticker:'KNSA',    name:"Kiniksa Pharmaceuticals",                          dec:2, currency:'USD'},
   {ticker:'CON',     name:"Concentra",                                        dec:2, currency:'USD'},
+  {ticker:'ETON',    name:"Eton Pharmaceuticals",                             dec:2, currency:'USD'},
   // -----------------------------------------------------------------------
   // ETF DE SECTOR E INDUSTRIA (27-ago-2026)
   // -----------------------------------------------------------------------
@@ -12901,6 +12902,8 @@ const GICS = {
   'LFST':['Salud','Salud mental ambulatoria'], 'TGTX':['Salud','Biotecnología'],
   // Agregadas a pedido (20-nov-2026).
   'KNSA':['Salud','Biotecnología'], 'CON':['Salud','Medicina laboral'],
+  // Agregada a pedido (3-dic-2026).
+  'ETON':['Salud','Farmacéuticas'],
 };
 const SIN_CLASIFICAR = 'Sin clasificar';
 // Los ETF que NO son de un sector puntual: se marcan para poder decir en
@@ -13130,6 +13133,7 @@ var FICHA_PERFILES = {
   "TGTX": ["biotec", "TG Therapeutics: vive de Briumvi, anticuerpo para la esclerosis múltiple recurrente que se pone por infusión dos veces al año."],
   "KNSA": ["biotec", "Kiniksa: vive de ARCALYST (rilonacept), inyección semanal para la pericarditis recurrente; prepara un sucesor de dosis mensual (KPL-387)."],
   "CON": ["clinicas", "Concentra: la mayor red de salud ocupacional de EE.UU. (accidentes del trabajo, exámenes preocupacionales, test de drogas), pagada por empleadores y seguros laborales."],
+  "ETON": ["farma", "Eton: fármacos para enfermedades raras, sobre todo hormonales (ALKINDI SPRINKLE, hidrocortisona para niños con insuficiencia suprarrenal; Increlex)."],
   "COPEC": ["cl_energia", "Empresas Copec: distribución de combustibles (Copec, Terpel) y celulosa y forestal (Arauco)."],
   "FALABELLA": ["cl_retail", "Falabella: tiendas por departamento, Sodimac, Tottus, banco y venta en línea; Chile y la región."],
   "RIPLEY": ["cl_retail", "Ripley: tiendas por departamento, banco y centros comerciales; Chile y Perú."],
