@@ -134,6 +134,18 @@
     margin-left:auto; border:0; background:transparent; cursor:pointer; padding:0;
     font-size:12px; font-weight:600; color:var(--gold); text-decoration:underline; white-space:nowrap;
   }
+  /* Lista de "esperando entrada" en Mi Cartera (30-nov-2026): precio de hoy,
+     objetivo y el comentario de qué se espera, por acción. */
+  .cea-lista{flex-basis:100%; list-style:none; margin:4px 0 0; padding:0;}
+  .cea-fila{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:6px 0;
+            border-top:1px solid rgba(144,111,55,0.18); font-size:12px; color:var(--ink-dim);}
+  .cea-tk{font-weight:700; color:var(--ink); min-width:52px;}
+  .cea-fila b{color:var(--ink);}
+  .cea-dist{color:var(--ink-faint);}
+  .cea-cond{flex-basis:100%; font-style:italic; color:var(--ink);}
+  .cea-faint{color:var(--ink-faint); font-style:normal;}
+  .esp-hoy{font-size:11.5px; font-weight:600; color:var(--ink); font-family:var(--mono, inherit);}
+  .esp-hoy--sin{font-weight:400; color:var(--ink-faint);}
   .cartera-buscador-wrap{position:relative;}
   .cartera-buscador-wrap .cartera-buscador{padding-right:34px;}
   .cartera-buscador-x{
@@ -206,7 +218,11 @@
   .cartera-check-stop.is-off input{cursor:default;}
   /* En el telefono "Con stop" se come el campo: queda solo el check y el
      signo (+/−). El title sigue diciendo de que se trata. */
-  @media (max-width: 600px){ .cartera-check-stop .ccs-txt{display:none;} .cartera-check-stop{padding:2px 4px;} }
+  /* Desde 3-dic-2026 es un solo check por posicion, al lado de los dos
+     campos (no dentro de cada uno). En el telefono queda la palabra: sin
+     ella, un cuadradito suelto no se entiende. */
+  .cartera-alertas > .cartera-check-stop{align-self:flex-start; margin-top:5px;}
+  @media (max-width: 600px){ .cartera-check-stop{padding:2px 4px;} }
   /* "Si se cumple este precio, tu posicion vale X, que es +Y% de lo que
      pagaste." Tenue como .cartera-riesgo: es contexto del campo de arriba,
      no un dato que compita con el. El % va en color (verde/cobre) porque es
@@ -305,6 +321,11 @@
   .tc-leyenda i{display:inline-block; width:9px; height:3px; border-radius:2px; margin-right:5px; vertical-align:2px;}
   .tc-pie{font-size:10px; color:var(--ink-faint); margin:7px 2px 0; line-height:1.55;}
   .cartera-row.tc-destacada{box-shadow:0 0 0 2px var(--gold);}
+  /* Origen de la posición: del reporte o por cuenta propia (3-dic-2026). */
+  .chip-origen{display:inline-block; flex-shrink:0; font-family:'IBM Plex Sans',sans-serif; font-size:9px; font-weight:700;
+               letter-spacing:.04em; text-transform:uppercase; padding:1px 5px; border-radius:4px; border:1px solid; line-height:1.4;}
+  .chip-origen.reporte{color:var(--gold); border-color:var(--gold); background:rgba(144,111,55,0.10);}
+  .chip-origen.propia{color:var(--ink-dim); border-color:var(--hairline);}
 
   /* Resultado por plataforma: los dos numeros que ya vivian arriba de "Mis
      movimientos", ahora tambien por corredora. Van SEPARADOS del desglose de
@@ -434,6 +455,8 @@
                 border-radius:5px; background:var(--bg-field); font-size:11.5px; color:var(--ink); font-family:inherit;}
   .esp-cond-inp:hover{border-color:var(--hairline);}
   .esp-cond-inp:focus{border-color:var(--gold); outline:none; background:var(--bg-panel);}
+  /* Con comentario escrito se lee como texto, no como un campo vacío. */
+  .esp-cond-inp:not(:placeholder-shown){font-weight:600; font-style:italic; background:rgba(144,111,55,0.08);}
   .esp-deshacer{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 11px; margin-bottom:8px;
                 border-radius:8px; background:var(--ink); color:var(--bg-panel); font-size:11.5px;}
   .esp-deshacer button{font-size:10.5px; padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,.35);
@@ -545,6 +568,15 @@
   .rep-hist-l2{color:var(--ink-dim); margin-top:2px; word-break:break-word;}
   .rep-hist-l3{margin-top:2px;}
   .rep-segunpdf{margin-top:10px;}
+  /* Comentario del reporte (3-dic-2026): lo que dice la lámina de cada
+     ticker, tal cual. Complementa los números, no los reemplaza. */
+  .rep-coment{margin-top:6px; padding:6px 9px; border-left:2px solid var(--gold); background:rgba(144,111,55,0.06);
+              border-radius:0 6px 6px 0; font-size:11.5px; line-height:1.5; color:var(--ink-dim);}
+  .rep-coment-tit{display:block; font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin-bottom:2px;}
+  details.rep-coment{padding:4px 9px;}
+  details.rep-coment > summary{cursor:pointer; font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); list-style-position:inside;}
+  details.rep-coment[open] > summary{margin-bottom:3px;}
+  .rep-mini > details.rep-coment{grid-column:1 / -1; margin-top:0;}
   .rep-segunpdf > summary{cursor:pointer; font-size:11px; color:var(--ink-dim); margin-bottom:6px;}
   .rep-edad{font-size:11.5px; color:var(--ink-dim);}
   .rep-edad.vieja{color:var(--copper); font-weight:600;}
@@ -1620,6 +1652,35 @@
   .aviso-latido.visible{display:block;}
   .aviso-latido b{color:var(--copper);}
   .aviso-latido .al-detalle{display:block; margin-top:4px; color:var(--ink-dim); font-size:12px;}
+
+  /* ---- Pestaña "Hoy" · pre-apertura de Wall Street (9-dic-2026) ---- */
+  .hoy-cab{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px;}
+  .hoy-fecha{font-size:12px; color:var(--ink-dim);}
+  .hoy-fecha select{background:var(--bg-field); color:var(--ink); border:1px solid var(--hairline);
+    border-radius:6px; padding:3px 6px; font-size:12px;}
+  .hoy-titular{font-size:15px; line-height:1.45; margin:10px 0 4px; color:var(--ink);}
+  .hoy-sesgo{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+    padding:3px 8px; border-radius:20px; margin-right:6px; vertical-align:2px;}
+  .hoy-sesgo.alcista{background:var(--verdigris-soft); color:var(--verdigris);}
+  .hoy-sesgo.bajista{background:var(--copper-soft); color:var(--copper);}
+  .hoy-sesgo.neutral, .hoy-sesgo.mixto{background:var(--bg-field); color:var(--gold);}
+  .hoy-mercado{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 2px;}
+  .hoy-mercado span{background:var(--bg-field); border-radius:6px; padding:4px 8px; font-size:12px; color:var(--ink-dim);}
+  .hoy-mercado b{color:var(--ink); font-weight:600;}
+  .hoy-sec{margin-top:12px;}
+  .hoy-sec h3{font-size:13.5px; margin:0 0 6px; color:var(--gold); font-weight:700;}
+  .hoy-sec ul{margin:0; padding-left:18px;}
+  .hoy-sec li{font-size:13px; line-height:1.5; color:var(--ink); margin-bottom:4px;}
+  .hoy-tk{width:100%; border-collapse:collapse; margin-top:6px; font-size:12.5px;}
+  .hoy-tk td{padding:6px 6px; border-top:1px solid var(--hairline); vertical-align:top; line-height:1.45;}
+  .hoy-tk td:first-child{white-space:nowrap; font-weight:700;}
+  .hoy-tk .alza{color:var(--verdigris);} .hoy-tk .baja{color:var(--copper);}
+  .hoy-tk .neutral, .hoy-tk .mixto{color:var(--gold);}
+  .hoy-aviso{border-left:3px solid var(--copper); padding:8px 10px; background:var(--copper-soft);
+    border-radius:6px; font-size:12.5px; color:var(--ink); margin-bottom:10px;}
+  .hoy-fuentes summary{cursor:pointer; font-size:12px; color:var(--ink-dim);}
+  .hoy-fuentes ol{font-size:12px; padding-left:20px; margin:6px 0 0;}
+  .hoy-fuentes a{color:var(--gold); word-break:break-word;}
 </style>
 </head>
 <body>
@@ -1661,6 +1722,8 @@
         <button type="button" class="env-btn" data-amb="riesgo"><span class="env-largo">Riesgo</span><span class="env-corto">Riesgo</span></button>
       </div>
       <div class="env-fila">
+        <!-- Pre-apertura (9-dic-2026): el informe de las 08:00. -->
+        <button type="button" class="env-btn" data-amb="hoy"><span class="env-largo">Pre-apertura</span><span class="env-corto">Hoy</span></button>
         <button type="button" class="env-btn" data-amb="usa"><span class="env-largo">EE.UU. · USD</span><span class="env-corto">EE.UU.</span></button>
         <button type="button" class="env-btn" data-amb="etf"><span class="env-largo">ETF · USD</span><span class="env-corto">ETF</span></button>
         <button type="button" class="env-btn" data-amb="chile"><span class="env-largo">Chile · CLP</span><span class="env-corto">Chile</span></button>
@@ -1957,6 +2020,8 @@
   <div class="ambiente-view" id="viewCartera" style="display:none;"></div>
   <div class="ambiente-view" id="viewRiesgo" style="display:none;"></div>
   <div class="ambiente-view" id="viewReporte" style="display:none;"></div>
+  <!-- Pre-apertura (9-dic-2026): lo llena renderAmbienteHoy(). -->
+  <div class="ambiente-view" id="viewHoy" style="display:none;"></div>
 
   <!-- Ambiente 5 · Explorar (bloque 9): la primera alerta. Se construye
        más abajo; aquí solo el contenedor, igual que los otros tres. -->
@@ -3155,6 +3220,15 @@ const stocksUSA = [
   {ticker:'VLTO',    name:"Veralto",                                          dec:2, currency:'USD'},
   {ticker:'VRSN',    name:"VeriSign",                                         dec:2, currency:'USD'},
   {ticker:'WSM',     name:"Williams-Sonoma",                                  dec:2, currency:'USD'},
+  // Agregadas a pedido (13-nov-2026). Mismos símbolos y mismo orden que en
+  // TICKERS_USA de backend/main.py. Acciones normales (no ETF).
+  {ticker:'LFST',    name:"LifeStance Health",                                dec:2, currency:'USD'},
+  {ticker:'TGTX',    name:"TG Therapeutics",                                  dec:2, currency:'USD'},
+  // Agregadas a pedido (20-nov-2026). Mismos símbolos y mismo orden que en
+  // TICKERS_USA de backend/main.py. Acciones normales (no ETF).
+  {ticker:'KNSA',    name:"Kiniksa Pharmaceuticals",                          dec:2, currency:'USD'},
+  {ticker:'CON',     name:"Concentra",                                        dec:2, currency:'USD'},
+  {ticker:'ETON',    name:"Eton Pharmaceuticals",                             dec:2, currency:'USD'},
   // -----------------------------------------------------------------------
   // ETF DE SECTOR E INDUSTRIA (27-ago-2026)
   // -----------------------------------------------------------------------
@@ -3318,6 +3392,21 @@ function nuevoStockWatch(ticker, nombre){
 }
 let stateWatch = watchlist.map(w => nuevoStockWatch(w.ticker, w.name));
 
+// ---- Una acción de la watchlist que después entró a la grilla (30-nov-2026)
+// LFST se mandó a la watchlist y el 13-nov entró a la grilla fija de EE.UU.
+// Quedaba DOS veces en todosLosStocks(): dos tarjetas (una sin precio) y el
+// riesgo de mostrar el precio de una y el estado de la otra. agregarAWatchlist
+// ya impide sumar algo que está en la grilla, pero no limpia lo que estaba
+// antes. Esto corre al abrir: la grilla manda y la watchlist suelta el cupo.
+(function soltarWatchlistQueYaEstaEnGrilla(){
+  const antes = watchlist.length;
+  watchlist = watchlist.filter(w => !estaEnGrilla(w.ticker));
+  if(watchlist.length === antes) return;
+  stateWatch = stateWatch.filter(s => !estaEnGrilla(s.ticker));
+  guardarWatchlist();
+  setTimeout(() => { try { sincronizarWatchlist(); } catch(e){} }, 0);
+})();
+
 // Le dice al servidor a quién más pedirle precio. Mismo patrón que
 // sincronizarAlertasPrecio(): el teléfono es la fuente de verdad y el
 // servidor solo guarda una copia. Falla en silencio a propósito -- si no hay
@@ -3479,7 +3568,7 @@ function cargarAmbienteActivo(){
     // pestaña nueva. Esta lista y la de cambiarAmbiente() tienen que decir
     // lo mismo, siempre.
     return (v === 'usa' || v === 'etf' || v === 'cripto' || v === 'seguir'
-            || v === 'cartera' || v === 'explorar' || v === 'riesgo' || v === 'reporte') ? v : 'chile';
+            || v === 'cartera' || v === 'explorar' || v === 'riesgo' || v === 'reporte' || v === 'hoy') ? v : 'chile';
   } catch(e){ return 'chile'; }
 }
 function guardarAmbienteActivo(a){
@@ -3507,7 +3596,7 @@ const DISCLAIMER_ETF = '<b>Mismos datos que la pestaña de acciones</b>, mismo r
 // bloque. El ambiente "seguir" (consolidado) se construye en el bloque 7;
 // por ahora solo conmuta la vista, #viewSeguir puede llegar vacío.
 function cambiarAmbiente(nuevo){
-  if(nuevo !== 'chile' && nuevo !== 'usa' && nuevo !== 'etf' && nuevo !== 'cripto' && nuevo !== 'seguir' && nuevo !== 'cartera' && nuevo !== 'explorar' && nuevo !== 'riesgo' && nuevo !== 'reporte') return;
+  if(nuevo !== 'chile' && nuevo !== 'usa' && nuevo !== 'etf' && nuevo !== 'cripto' && nuevo !== 'seguir' && nuevo !== 'cartera' && nuevo !== 'explorar' && nuevo !== 'riesgo' && nuevo !== 'reporte' && nuevo !== 'hoy') return;
   ambienteActivo = nuevo;
   guardarAmbienteActivo(nuevo);
 
@@ -3535,10 +3624,11 @@ function cambiarAmbiente(nuevo){
   const esExplorar = nuevo === 'explorar';
   const esRiesgo = nuevo === 'riesgo';
   const esReporte = nuevo === 'reporte';
+  const esHoy = nuevo === 'hoy';
   // "Mi Cartera", "Explorar" y "Riesgo" son vistas consolidadas como
   // "A seguir" -- ocultan la grilla de tarjetas y los paneles de
   // análisis/movimientos.
-  const esVistaConsolidada = esSeguir || esCartera || esExplorar || esRiesgo || esReporte;
+  const esVistaConsolidada = esSeguir || esCartera || esExplorar || esRiesgo || esReporte || esHoy;
 
   // Bloques de índice / estado de mercado / UF-UTM / disclaimer
   const idxBlock = document.getElementById('idxBlock');
@@ -3598,6 +3688,8 @@ function cambiarAmbiente(nuevo){
   if(viewRiesgo) viewRiesgo.style.display = esRiesgo ? '' : 'none';
   const viewReporte = document.getElementById('viewReporte');
   if(viewReporte) viewReporte.style.display = esReporte ? '' : 'none';
+  const viewHoy = document.getElementById('viewHoy');
+  if(viewHoy) viewHoy.style.display = esHoy ? '' : 'none';
 
   // Re-renderizar los componentes compartidos con el ambiente ya cambiado
   // La barra de orden va ANTES de la grilla: si el ambiente nuevo tiene un
@@ -3630,6 +3722,7 @@ function cambiarAmbiente(nuevo){
   if(esExplorar && typeof renderAmbienteExplorar === 'function') renderAmbienteExplorar();
   if(esRiesgo && typeof renderAmbienteRiesgo === 'function') renderAmbienteRiesgo();
   if(esReporte && typeof renderAmbienteReporte === 'function') renderAmbienteReporte();
+  if(esHoy && typeof renderAmbienteHoy === 'function'){ renderAmbienteHoy(); cargarPreApertura(); }
   // Al entrar a EE.UU. o al consolidado, refrescar sus precios de inmediato:
   // el refresco periódico de arriba está apagado mientras se mira Chile, así
   // que sin esto el usuario vería datos de hace rato al cambiarse.
@@ -3645,6 +3738,123 @@ function cambiarAmbiente(nuevo){
 document.addEventListener('click', ev => {
   const b = ev.target && ev.target.closest ? ev.target.closest('.env-btn') : null;
   if(b && b.dataset.amb) cambiarAmbiente(b.dataset.amb);
+});
+
+
+// =========================================================================
+// PESTAÑA "HOY" · PRE-APERTURA DE WALL STREET (9-dic-2026)
+// =========================================================================
+// El informe NO lo escribe la app ni el servidor: lo redacta una tarea
+// programada de Claude cada día hábil antes de las 08:00 de Chile (noticias,
+// foros y prensa chilena) y lo publica en el backend con POST /pre-apertura.
+// Esta pestaña solo lo muestra. Si el de hoy no ha llegado, lo dice y muestra
+// el último con SU fecha bien visible -- nunca el de ayer como si fuera de hoy.
+let hoyEstado = {cargando: false, error: null, datos: null, fechaElegida: null, pedidoEn: 0};
+const HOY_CACHE_KEY = 'ipsa_pre_apertura_ultimo';
+
+function hoyCacheLeer(){ try { return JSON.parse(localStorage.getItem(HOY_CACHE_KEY) || 'null'); } catch(e){ return null; } }
+function hoyCacheGuardar(d){ try { localStorage.setItem(HOY_CACHE_KEY, JSON.stringify(d)); } catch(e){} }
+
+function hoyFechaLarga(iso){
+  if(!iso) return '';
+  const [a, m, d] = iso.split('-').map(Number);
+  const f = new Date(a, m - 1, d);
+  return f.toLocaleDateString('es-CL', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+}
+function hoyHoyChile(){
+  try { return new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Santiago'}).format(new Date()); }
+  catch(e){ return new Date().toISOString().slice(0, 10); }
+}
+
+async function cargarPreApertura(fecha, forzar){
+  if(hoyEstado.cargando) return;
+  // Sin forzar, no se repite la consulta más de una vez cada 5 minutos.
+  if(!forzar && !fecha && hoyEstado.datos && Date.now() - hoyEstado.pedidoEn < 5 * 60 * 1000) return;
+  hoyEstado.cargando = true; hoyEstado.error = null;
+  if(ambienteActivo === 'hoy') renderAmbienteHoy();
+  try {
+    // 60 s: si Render está dormido tarda ~50 s en despertar.
+    const r = await fetchConPlazo(BACKEND_URL + '/pre-apertura' + (fecha ? '?fecha=' + encodeURIComponent(fecha) : ''), {}, 60000);
+    if(!r.ok) throw new Error('el servidor respondió ' + r.status);
+    const d = await r.json();
+    hoyEstado.datos = d; hoyEstado.pedidoEn = Date.now();
+    hoyEstado.fechaElegida = fecha || (d.informe && d.informe.fecha) || null;
+    if(!fecha && d.informe) hoyCacheGuardar(d);
+  } catch(e){
+    hoyEstado.error = (e && e.name === 'AbortError') ? 'el servidor no respondió a tiempo' : String(e && e.message || e);
+    if(!hoyEstado.datos){
+      const c = hoyCacheLeer();
+      if(c){ hoyEstado.datos = c; hoyEstado.fechaElegida = c.informe && c.informe.fecha; }
+    }
+  } finally {
+    hoyEstado.cargando = false;
+    if(ambienteActivo === 'hoy') renderAmbienteHoy();
+  }
+}
+
+function hoyInformeHTML(inf){
+  const e = escEsp;
+  const flecha = {alza: '▲', baja: '▼', mixto: '◆', neutral: '●'};
+  let h = '';
+  if(inf.titular) h += `<p class="hoy-titular"><span class="hoy-sesgo ${e(inf.sesgo)}">${e(inf.sesgo)}</span>${e(inf.titular)}</p>`;
+  const merc = inf.mercado ? Object.entries(inf.mercado) : [];
+  if(merc.length) h += `<div class="hoy-mercado">${merc.map(([k, v]) => `<span>${e(k)} <b>${e(v)}</b></span>`).join('')}</div>`;
+  (inf.secciones || []).forEach((s, i) => {
+    h += `<div class="hoy-sec"><h3>${i + 1}. ${e(s.titulo)}</h3><ul>${(s.puntos || []).map(p => `<li>${e(p)}</li>`).join('')}</ul>`;
+    if(/^mis tick/i.test(s.titulo) && (inf.mis_tickers || []).length){
+      h += `<table class="hoy-tk">${inf.mis_tickers.map(t =>
+        `<tr><td class="${e(t.sesgo)}">${flecha[t.sesgo] || '●'} ${e(t.ticker)}</td><td>${e(t.nota)}</td></tr>`).join('')}</table>`;
+    }
+    h += `</div>`;
+  });
+  if((inf.fuentes || []).length){
+    h += `<details class="hoy-fuentes" style="margin-top:14px;"><summary>Fuentes consultadas (${inf.fuentes.length})</summary><ol>${
+      inf.fuentes.map(f => `<li><a href="${e(f.url)}" target="_blank" rel="noopener noreferrer">${e(f.titulo)}</a></li>`).join('')}</ol></details>`;
+  }
+  h += `<p class="rep-sub" style="margin:12px 0 0;">${e(inf.aviso || '')}</p>`;
+  return h;
+}
+
+function renderAmbienteHoy(){
+  const viewEl = document.getElementById('viewHoy');
+  if(!viewEl) return;
+  const d = hoyEstado.datos;
+  const hoy = hoyHoyChile();
+  const finde = [0, 6].includes(new Date(hoy + 'T12:00:00').getDay());
+  const inf = d && d.informe;
+  let aviso = '';
+  if(inf && inf.fecha !== hoy && hoyEstado.fechaElegida === (d.fechas || [])[0]){
+    aviso = finde
+      ? `Hoy no abre la bolsa. Este es el informe del <b>${escEsp(hoyFechaLarga(inf.fecha))}</b>.`
+      : `Todavía no llega el informe de hoy (se publica cerca de las 08:00). Lo que ves es el del <b>${escEsp(hoyFechaLarga(inf.fecha))}</b>.`;
+  }
+  if(hoyEstado.error) aviso += `${aviso ? '<br>' : ''}No se pudo consultar el servidor (${escEsp(hoyEstado.error)})${inf ? '; se muestra la última copia guardada en este equipo.' : '.'}`;
+
+  const selector = d && (d.fechas || []).length > 1
+    ? `<select id="hoySelFecha">${d.fechas.map(f => `<option value="${f}"${f === hoyEstado.fechaElegida ? ' selected' : ''}>${escEsp(hoyFechaLarga(f))}</option>`).join('')}</select>`
+    : (inf ? escEsp(hoyFechaLarga(inf.fecha)) : '');
+
+  let cuerpo;
+  if(inf) cuerpo = hoyInformeHTML(inf);
+  else if(hoyEstado.cargando) cuerpo = `<p class="rep-txt">Consultando el servidor… (si estaba dormido tarda cerca de un minuto)</p>`;
+  else cuerpo = `<p class="rep-txt">Aún no hay ningún informe guardado. El primero llega el próximo día hábil antes de las 08:00, también por correo.</p>`;
+
+  viewEl.innerHTML = `<p class="section-title" style="margin-top:0;">Pre-apertura · Wall Street y Chile</p>
+    <div class="plat-block">
+      <div class="hoy-cab"><span class="hoy-fecha">${selector}${inf && inf.revisado ? ' · ' + escEsp(inf.revisado) : ''}</span>
+        <button type="button" class="rep-btn" id="hoyRefrescar">${hoyEstado.cargando ? 'Consultando…' : 'Actualizar'}</button></div>
+      ${aviso ? `<div class="hoy-aviso" style="margin-top:10px;">${aviso}</div>` : ''}
+      ${cuerpo}
+    </div>`;
+  const sel = document.getElementById('hoySelFecha');
+  if(sel) sel.addEventListener('change', () => cargarPreApertura(sel.value, true));
+  const btn = document.getElementById('hoyRefrescar');
+  if(btn) btn.addEventListener('click', () => cargarPreApertura(null, true));
+}
+
+// El enlace del correo termina en #hoy: abre directo en esta pestaña.
+window.addEventListener('load', () => {
+  if(location.hash === '#hoy') cambiarAmbiente('hoy');
 });
 
 // ---- W-8BEN: BLOQUE ELIMINADO ----
@@ -6000,9 +6210,22 @@ var GLOSARIO_TEMAS = [
    <li><b>⬇️ Respaldar todo:</b> descarga un archivo con todo: movimientos, caja, plan (asignación y tesis), favoritas y W-8BEN.</li>
    <li><b>⬆️ Restaurar todo:</b> reemplaza <b>todo</b> lo de este equipo con ese archivo. Sirve para pasar tus datos a otro teléfono a mano.</li>
    <li><b>⬇️ Excel:</b> tus movimientos en planilla, para mirarlos fuera de la app. No sirve para restaurar.</li></ul>`},
-  {id:'sincronizar', t:'⇄ Sincronizar entre dispositivos', donde:'Mis movimientos › botón ⇄ Sincronizar (y el texto de estado debajo)', k:'sincronizar sync telefono computador tablet contraseña otro dispositivo',
-   html:`<p>Mantiene la misma cartera en el teléfono, el computador y la tablet. Se sube cifrada con tu contraseña, que tiene que ser <b>exactamente la misma</b> en todos los equipos. Revisa al abrir la app y cada 20 segundos mientras está abierta.</p>
-   <p>La primera vez pide repo, token y contraseña: hoy el repo y el token ya no se usan (basta cualquier texto), la contraseña sí. Si los dos equipos cambiaron algo, primero descarga un respaldo y después pregunta cuál versión dejar. El texto bajo el botón dice si funciona ("Sincronizado hace X min") o qué falló. Doble clic en el botón para reconfigurar.</p>`},
+  {id:'sincronizar', t:'⇄ Sincronizar entre dispositivos', donde:'Mis movimientos › botón ⇄ Sincronizar (y el texto chico al lado)', k:'sincronizar sync telefono computador tablet contraseña otro dispositivo token github render conflicto aceptar cancelar',
+   html:`<p><b>Para qué sirve:</b> que el teléfono, el computador y la tablet muestren la misma cartera, sin pasar archivos a mano.</p>
+   <p><b>Cómo funciona, en simple:</b> cada equipo guarda su propia copia. Piensa en un buzón compartido en internet:</p>
+   <ul class="glos-lista">
+   <li><b>Al dejar:</b> el equipo pone su copia en el buzón, cerrada con candado (cifrada con tu contraseña). Nadie la puede leer sin la contraseña, ni siquiera el servidor.</li>
+   <li><b>Al sacar:</b> los otros equipos sacan esa copia, la abren con la misma contraseña y se ponen al día.</li>
+   <li><b>Cuándo pasa:</b> solo, al abrir la app, al volver a ella y cada 20 segundos mientras está abierta. Tocar ⇄ Sincronizar lo hace en ese momento.</li></ul>
+   <p><b>Ojo: un equipo no "empuja" al otro.</b> Si el teléfono está cerrado, se actualiza la próxima vez que lo abras.</p>
+   <p><b>Cuando un equipo quedó atrasado:</b></p>
+   <ul class="glos-lista">
+   <li>Primero toca ⇄ Sincronizar en el equipo <b>más al día</b> y espera que diga "Sincronizado hace 0 min".</li>
+   <li>Después abre la app en los otros.</li>
+   <li>Si los dos lados cambiaron algo, la app primero descarga un respaldo y luego pregunta. <b>Aceptar</b> = traer la versión del buzón a este equipo. <b>Cancelar</b> = mandar la de este equipo al buzón. Lee bien antes de tocar.</li></ul>
+   <p><b>La contraseña</b> tiene que ser <b>idéntica</b> en todos los equipos (mayúsculas y espacios incluidos). Si no calza, ese equipo deja de sincronizar sin hacer ruido. Para verla en un equipo que sí funciona: <b>doble clic</b> en ⇄ Sincronizar, OK, OK, y el tercer cuadro la muestra; después Cancelar. Si la pierdes en todos lados, lo guardado no se puede abrir.</p>
+   <p><b>Repo y token</b> (los dos primeros cuadros): ya no se usan, basta cualquier texto. <b>No dejes vacío el primero</b>: eso apaga la sincronización en ese equipo.</p>
+   <p><b>Si no hace nada:</b> mira el texto chico al lado del botón. "Sincronizado hace X min" es que funciona. Si dice "respondió 500", falla el servidor; lo típico es que venció el token de GitHub guardado en Render (Environment). Mientras se arregla, usa ⬇️ Respaldar todo en un equipo y ⬆️ Restaurar todo en el otro.</p>`},
 ]},
 
 {id:'ficha-accion', titulo:'La pantalla de cada acción', intro:'Lo que se abre al tocar una tarjeta, una fila de Mi Cartera o un ticker en Explorar o A seguir.', items:[
@@ -6312,6 +6535,10 @@ var GLOSARIO_TEMAS = [
    html:`<p>Una tarjeta por corredora con lo que tienes en ella y su <b>resultado en pesos</b>: lo no realizado sigue a las compras, lo realizado a la corredora donde vendiste. El resultado no suma al total de la tarjeta.</p>`},
   {id:'tabla-cartera', t:'"Mi cartera, de una" (la tabla)', donde:'Mi Cartera › Mi cartera, de una', k:'tabla resumen peso riesgo en juego ordenar',
    html:`<p>Todas tus posiciones en una tabla: títulos, compra, hoy, ganancia %, valor, peso %, stop, riesgo % y en juego, con totales. Se ordena por peso, en juego, ganancia, riesgo, corredora o ticker. Es para leer: tocar una fila baja a su tarjeta para editar.</p>`},
+  {id:'origen-posicion', t:'Etiqueta "Reporte" o "Propia"', donde:'Mi Cartera › cada posición y la tabla', k:'reporte propia cuenta propia inversapiens origen etiqueta',
+   html:`<p>Dice por qué tienes esa posición. <b>Reporte</b>: está en el reporte de Inversapiens cargado y lo sigues. <b>Propia</b>: no está en el reporte, o está pero marcaste "No lo sigo". La tabla cuenta cuántas son de cada tipo. Se actualiza sola al cargar un reporte nuevo.</p>`},
+  {id:'comentario-reporte', t:'Comentario del reporte', donde:'Reporte › cada ticker · Mi Cartera › franja del reporte', k:'comentario lamina texto reporte inversapiens idea',
+   html:`<p>Lo que dice la lámina del reporte sobre ese ticker, tal cual (por ejemplo: dónde está contra su zona y su máximo, si suben el stop, las tomas de 1/3). Complementa los números de la app, no los cambia. En Mi Cartera viene plegado: tócalo para leerlo.</p>`},
   {id:'posiciones', t:'Favoritas y posiciones (las tarjetas)', donde:'Mi Cartera › Favoritas y posiciones', k:'posiciones tarjetas buscador filtro corredora',
    html:`<p>Una fila por acción que tienes o marcaste como favorita, con un buscador y píldoras para filtrar por corredora (tocar la activa apaga el filtro). Aquí se editan los objetivos de venta.</p>`},
   {id:'fila-posicion', t:'La fila de una posición', donde:'Mi Cartera › cada posición', k:'tienes titulos pxq compra hoy porcentaje vs compra chip corredora',
@@ -6319,7 +6546,7 @@ var GLOSARIO_TEMAS = [
   {id:'objetivos', t:'"Vta si sube" y "Vta si baja"', donde:'Mi Cartera › cada posición › los dos campos', k:'objetivo venta stop sube baja alerta aviso',
    html:`<p>Los precios a los que venderías: arriba, para tomar ganancia; abajo, tu stop. <b>Son lo único que te avisa por push y correo</b> cuando el precio los cruza. Bajo cada uno, el PxQ de la posición a ese precio y su % contra tu compra.</p>`},
   {id:'con-stop', t:'Casilla "Con stop"', donde:'Mi Cartera › junto a los objetivos', k:'con stop orden puesta corredora casilla check',
-   html:`<p>Márcala cuando la orden ya está puesta en la corredora. Recuerda el precio que confirmaste: si después cambias el objetivo, se desmarca sola, porque en la corredora la orden sigue en el precio viejo hasta que la cambies.</p>`},
+   html:`<p>Una sola casilla por posición, al lado de "Vta si sube" y "Vta si baja". Márcala cuando ya pusiste en la corredora la orden de salida, hacia arriba, hacia abajo o las dos. Así ves de un vistazo a cuáles les pusiste stop.</p><p><b>No se desmarca sola</b> si cambias los precios: si mueves el objetivo, acuérdate de mover también la orden en la corredora. Desmárcala cuando la retires.</p>`},
   {id:'stop-propuesto', t:'Stop propuesto: "poner stop" / "subir stop"', donde:'Mi Cartera › cada posición › botón bajo los objetivos', k:'stop propuesto subir stop clase movil 7 asegura',
    html:`<p>La app calcula el stop según las reglas de la clase y te lo propone; <b>nunca lo mueve sola</b>. Dice cuál regla manda:</p>
    <ul class="glos-lista"><li><b>Stop de la clase:</b> el mínimo de las 2 semanas antes de tu compra, si queda más arriba que tu compra −7 %.</li>
@@ -11979,6 +12206,7 @@ function esperaRupturaHTML(tk, reg, s, moneda, restantes, vencida, conPos, enWat
       <div class="esp-head">
         <span class="esp-tk" data-accion="esp-abrir" data-ticker="${tk}">${tk}</span>
         <span style="font-size:10.5px;color:var(--ink-faint);">${s ? s.name : ''}</span>
+        ${precioHeadEspHTML(s, moneda)}
         ${fichaChipHTML(tk, {prio:true})}
         ${enWatch ? '<span class="esp-watch" title="No está en tu grilla: la app le pide precio aparte, gracias a tu watchlist personal">watchlist</span>' : ''}
         ${chipReporteEsperaHTML(reg)}
@@ -12049,7 +12277,13 @@ function fijarMaxPreviosPendientes(){
   return cambio;
 }
 
+function precioHeadEspHTML(s, moneda){
+  if(s && typeof s.price === 'number') return `<span class="esp-hoy" title="Precio actual">Hoy ${fmtMoneda2(s.price, moneda)}</span>`;
+  return '<span class="esp-hoy esp-hoy--sin">precio: pidiendo…</span>';
+}
+
 function esperaHTML(){
+  setTimeout(vigilarEsperasSinPrecio, 0);
   const tickers = Object.keys(espera).sort();
   const filas = tickers.map(tk => {
     const reg = espera[tk];
@@ -12075,6 +12309,7 @@ function esperaHTML(){
       <div class="esp-head">
         <span class="esp-tk" data-accion="esp-abrir" data-ticker="${tk}">${tk}</span>
         <span style="font-size:10.5px;color:var(--ink-faint);">${s ? s.name : ''}</span>
+        ${precioHeadEspHTML(s, moneda)}
         ${fichaChipHTML(tk, {prio:true})}
         ${enWatch ? '<span class="esp-watch" title="No está en tu grilla: la app le pide precio aparte, gracias a tu watchlist personal">watchlist</span>' : ''}
         ${chipReporteEsperaHTML(reg)}
@@ -12083,7 +12318,7 @@ function esperaHTML(){
       </div>
       <div class="esp-cond">
         ${condicionInputHTML(tk, reg, 'Sin condición escrita — escríbela acá')}
-        ${precioHoy !== null ? `<br>Hoy: <b>${fmtMoneda2(precioHoy, moneda)}</b>${distancia ? ` (${distancia} del objetivo)` : ''}` : ''}
+        ${distancia ? `<br><span style="color:var(--ink-faint);">Hoy está ${distancia} respecto de tu precio de entrada.</span>` : ''}
         ${restantes !== null && !vencida ? `<br><span style="color:var(--ink-faint);">Quedan ${restantes} días de los ${reg.dias || ESPERA_DIAS_DEFAULT}.</span>` : ''}
         ${conPos ? `<br><span style="color:var(--copper);">Ya tienes esta acción — acá la alerta es tu stop, no una entrada. Sácala de esta lista.</span>` : ''}
       </div>
@@ -13324,6 +13559,12 @@ const GICS = {
   'CCEP':['Consumo básico','Bebidas'], 'XBI':['Salud','Biotecnología'],
   // Venían en el mismo pedido y ya tenían tarjeta, pero no clasificación.
   'FAST':['Industriales','Distribución industrial'], 'DELL':['Tecnología','Hardware y servidores'],
+  // Agregadas a pedido (13-nov-2026).
+  'LFST':['Salud','Salud mental ambulatoria'], 'TGTX':['Salud','Biotecnología'],
+  // Agregadas a pedido (20-nov-2026).
+  'KNSA':['Salud','Biotecnología'], 'CON':['Salud','Medicina laboral'],
+  // Agregada a pedido (3-dic-2026).
+  'ETON':['Salud','Farmacéuticas'],
 };
 const SIN_CLASIFICAR = 'Sin clasificar';
 // Los ETF que NO son de un sector puntual: se marcan para poder decir en
@@ -13368,7 +13609,7 @@ function industriaDe(t){ return (GICS[t] || [SIN_CLASIFICAR, SIN_CLASIFICAR])[1]
 // OJO: todo con `var` y funciones declaradas. Partes de la app que corren al
 // cargar (la grilla) existen ANTES que este bloque en el archivo; con `let`
 // o `const` tocar estas variables desde ahí revienta (zona muerta temporal).
-var FICHA_MOTORES = { "ia_chips": "Chips para IA", "fundicion": "Fabricación de chips", "equipos_chips": "Máquinas para fabricar chips", "memoria": "Memoria", "chips_analog": "Chips analógicos (autos e industria)", "chips_movil": "Chips para celulares", "diseno_chips": "Software para diseñar chips", "infra_dc": "Hardware para centros de datos", "energia_dc": "Electricidad para centros de datos", "nube_ia": "Nube para IA", "plataformas": "Grandes plataformas (nube, publicidad, equipos)", "software": "Software para empresas", "datos_ia": "Datos e IA para empresas", "ciber": "Ciberseguridad", "serv_ti": "Servicios de TI y consultoría", "nomina": "Nómina y RR.HH.", "pagos": "Pagos y tarjetas", "cripto": "Bitcoin y cripto", "bancos": "Bancos grandes", "banca_inv": "Banca de inversión y corretaje", "bancos_reg": "Bancos regionales", "credito": "Crédito al consumo", "gestoras": "Gestoras de inversiones", "datos_fin": "Datos y calificaciones", "seguros": "Seguros", "berkshire": "Conglomerado (Berkshire)", "seguros_salud": "Seguros de salud", "obesidad": "Fármacos contra la obesidad", "farma": "Farmacéuticas grandes", "biotec": "Biotecnología", "dispositivos": "Equipos médicos", "laboratorio": "Laboratorio y diagnóstico", "salud_digital": "Salud digital", "supermercados": "Supermercados y grandes tiendas", "hogar": "Mejoramiento del hogar", "descuento": "Tiendas de descuento", "ropa_dep": "Ropa deportiva", "restaurantes": "Restaurantes", "bebidas": "Bebidas", "consumo": "Productos de consumo", "tabaco": "Tabaco", "autos_serv": "Servicios para autos", "autos_ev": "Autos eléctricos", "viajes": "Viajes y hoteles", "reparto": "Transporte y reparto por app", "ecommerce": "Comercio electrónico", "streaming": "Streaming y entretenimiento", "videojuegos": "Videojuegos", "telecom": "Telecomunicaciones", "publicidad": "Publicidad digital", "petroleo": "Petróleo y gas", "equipos_energia": "Equipos y servicios de energía", "navieras": "Transporte de petróleo", "electricas": "Eléctricas reguladas", "gases": "Gases industriales", "fertilizantes": "Fertilizantes", "cobre": "Cobre y minería", "maquinaria": "Maquinaria pesada y camiones", "aviacion": "Aviación comercial", "defensa": "Defensa y seguridad", "industria_div": "Industria diversificada", "trenes": "Ferrocarriles", "carga": "Carga y logística", "serv_empresas": "Servicios a empresas", "espacio": "Espacio y satélites", "instrumentos": "Instrumentos de medición", "cl_energia": "Energía y forestal (Chile)", "cl_retail": "Retail (Chile)", "cl_aerolinea": "Aerolínea (Chile)", "cl_inmobiliaria": "Inmobiliaria (Chile)", "cl_bebidas": "Bebidas (Chile)", "cl_bancos": "Bancos (Chile)" };
+var FICHA_MOTORES = { "ia_chips": "Chips para IA", "fundicion": "Fabricación de chips", "equipos_chips": "Máquinas para fabricar chips", "memoria": "Memoria", "chips_analog": "Chips analógicos (autos e industria)", "chips_movil": "Chips para celulares", "diseno_chips": "Software para diseñar chips", "infra_dc": "Hardware para centros de datos", "energia_dc": "Electricidad para centros de datos", "nube_ia": "Nube para IA", "plataformas": "Grandes plataformas (nube, publicidad, equipos)", "software": "Software para empresas", "datos_ia": "Datos e IA para empresas", "ciber": "Ciberseguridad", "serv_ti": "Servicios de TI y consultoría", "nomina": "Nómina y RR.HH.", "pagos": "Pagos y tarjetas", "cripto": "Bitcoin y cripto", "bancos": "Bancos grandes", "banca_inv": "Banca de inversión y corretaje", "bancos_reg": "Bancos regionales", "credito": "Crédito al consumo", "gestoras": "Gestoras de inversiones", "datos_fin": "Datos y calificaciones", "seguros": "Seguros", "berkshire": "Conglomerado (Berkshire)", "seguros_salud": "Seguros de salud", "obesidad": "Fármacos contra la obesidad", "farma": "Farmacéuticas grandes", "biotec": "Biotecnología", "dispositivos": "Equipos médicos", "laboratorio": "Laboratorio y diagnóstico", "salud_digital": "Salud digital", "clinicas": "Clínicas y atención ambulatoria", "supermercados": "Supermercados y grandes tiendas", "hogar": "Mejoramiento del hogar", "descuento": "Tiendas de descuento", "ropa_dep": "Ropa deportiva", "restaurantes": "Restaurantes", "bebidas": "Bebidas", "consumo": "Productos de consumo", "tabaco": "Tabaco", "autos_serv": "Servicios para autos", "autos_ev": "Autos eléctricos", "viajes": "Viajes y hoteles", "reparto": "Transporte y reparto por app", "ecommerce": "Comercio electrónico", "streaming": "Streaming y entretenimiento", "videojuegos": "Videojuegos", "telecom": "Telecomunicaciones", "publicidad": "Publicidad digital", "petroleo": "Petróleo y gas", "equipos_energia": "Equipos y servicios de energía", "navieras": "Transporte de petróleo", "electricas": "Eléctricas reguladas", "gases": "Gases industriales", "fertilizantes": "Fertilizantes", "cobre": "Cobre y minería", "maquinaria": "Maquinaria pesada y camiones", "aviacion": "Aviación comercial", "defensa": "Defensa y seguridad", "industria_div": "Industria diversificada", "trenes": "Ferrocarriles", "carga": "Carga y logística", "serv_empresas": "Servicios a empresas", "espacio": "Espacio y satélites", "instrumentos": "Instrumentos de medición", "cl_energia": "Energía y forestal (Chile)", "cl_retail": "Retail (Chile)", "cl_aerolinea": "Aerolínea (Chile)", "cl_inmobiliaria": "Inmobiliaria (Chile)", "cl_bebidas": "Bebidas (Chile)", "cl_bancos": "Bancos (Chile)" };
 var FICHA_PERFILES = {
   "AAPL": ["plataformas", "iPhone, Mac, iPad y servicios (App Store, iCloud, Apple Music); el iPhone es más de la mitad de las ventas."],
   "MSFT": ["plataformas", "Nube Azure, Office/Microsoft 365, Windows y LinkedIn; socio principal de OpenAI."],
@@ -13549,6 +13790,11 @@ var FICHA_PERFILES = {
   "APH": ["infra_dc", "Amphenol: conectores, cables y sensores; crece fuerte con los centros de datos de IA."],
   "IOT": ["software", "Samsara: sensores y software en la nube para flotas, maquinaria y operaciones en terreno."],
   "CNC": ["seguros_salud", "Centene: seguros de salud de Medicaid y del mercado de la ley de salud (ACA)."],
+  "LFST": ["clinicas", "LifeStance: red de salud mental ambulatoria en EE.UU. (psiquiatría, psicología y terapia, en consulta y por telemedicina), pagada sobre todo por seguros."],
+  "TGTX": ["biotec", "TG Therapeutics: vive de Briumvi, anticuerpo para la esclerosis múltiple recurrente que se pone por infusión dos veces al año."],
+  "KNSA": ["biotec", "Kiniksa: vive de ARCALYST (rilonacept), inyección semanal para la pericarditis recurrente; prepara un sucesor de dosis mensual (KPL-387)."],
+  "CON": ["clinicas", "Concentra: la mayor red de salud ocupacional de EE.UU. (accidentes del trabajo, exámenes preocupacionales, test de drogas), pagada por empleadores y seguros laborales."],
+  "ETON": ["farma", "Eton: fármacos para enfermedades raras, sobre todo hormonales (ALKINDI SPRINKLE, hidrocortisona para niños con insuficiencia suprarrenal; Increlex)."],
   "COPEC": ["cl_energia", "Empresas Copec: distribución de combustibles (Copec, Terpel) y celulosa y forestal (Arauco)."],
   "FALABELLA": ["cl_retail", "Falabella: tiendas por departamento, Sodimac, Tottus, banco y venta en línea; Chile y la región."],
   "RIPLEY": ["cl_retail", "Ripley: tiendas por departamento, banco y centros comerciales; Chile y Perú."],
@@ -14015,6 +14261,14 @@ function guardarAlertasPrecio(){
   catch(e){ /* si falla, los objetivos solo duran mientras la app siga abierta */ }
 }
 const alertasPrecio = cargarAlertasPrecio(); // {TICKER: {sube: num|null, baja: num|null}}
+// "Con stop": una sola marca por posicion (3-dic-2026). Las marcas viejas
+// (puestoSube/puestoBaja, cuando eran dos checks) cuentan como marcado.
+function conStopMarcado(o){
+  if(!o) return false;
+  if(o.conStop === true) return true;
+  const tiene = v => v !== null && v !== undefined && v !== '';
+  return tiene(o.puestoSube) || tiene(o.puestoBaja);
+}
 
 // ---- Objetivos huerfanos: precio objetivo de algo que ya no tienes ------
 // (sep-2026, a raiz de un correo real: "DELL subio a US$ 527,26 (objetivo
@@ -14102,32 +14356,90 @@ function ofrecerLimpiarObjetivos(ticker){
 // Aviso en Mi Cartera con los objetivos que quedaron sueltos. Mismo criterio
 // que se uso con la caja sin asignar: si algo esta activo, tiene que poder
 // verse y corregirse desde la pantalla, no solo desde el correo.
-// Recordatorio de que hay acciones esperando entrada (23-sep-2026).
+// Acciones esperando entrada, en Mi Cartera.
 //
-// POR QUE EXISTE: ese listado se fue a vivir solo a "A seguir", y una
-// pestaña en la que no hay nada urgente es una pestaña que se deja de
-// abrir. Mi Cartera si se abre todos los dias, asi que el recordatorio va
-// aca -- pero como UNA linea, no como una copia de la lista: si se
-// duplicara el listado, en dos semanas habria dos versiones distintas de la
-// misma verdad.
+// 23-sep-2026: era UNA línea (cuántas hay + botón), para no duplicar la lista
+// de "A seguir". 30-nov-2026, a pedido: ahora va una fila por acción con el
+// precio de hoy, el objetivo y el comentario ("¿qué esperas?"). Sigue siendo
+// solo LECTURA: se edita en "A seguir", así que no hay dos versiones de la
+// misma verdad -- las dos pantallas leen el mismo `espera`.
 //
-// Solo dice cuantas hay y ofrece ir. La lista, y la decision, siguen siendo
-// de "A seguir".
+// Antes estas mismas acciones salían además en "Objetivos que siguen sonando
+// sin que tengas la acción", porque su precio de entrada se guarda como
+// alerta de precio. No son huérfanas: son entradas. Ese aviso las excluye.
+
+// Una acción en espera que no está en la grilla ni en la watchlist no tenía
+// precio en la app NI en el servidor (que solo cotiza grilla + watchlist), así
+// que su aviso de entrada nunca podía sonar. Se le pide la cotización y, si es
+// de EE.UU. y hay cupo, se suma a la watchlist para que el servidor la vigile.
+const _espPidiendo = new Set();
+const _espIntentado = {};
+function vigilarEsperasSinPrecio(){
+  Object.keys(espera || {}).forEach(tk => {
+    if(estaEnGrilla(tk) || estaEnWatchlist(tk) || _espPidiendo.has(tk)) return;
+    if(_espIntentado[tk] && Date.now() - _espIntentado[tk] < 10 * 60 * 1000) return;
+    _espPidiendo.add(tk);
+    _espIntentado[tk] = Date.now();
+    pedirQuoteAccion(tk).then(r => {
+      if(!r || !r.ok) return;
+      let s = todosLosStocks().find(x => x.ticker === tk);
+      if(!s){ s = nuevoStockFicha(tk, tk, r.currency); stateFicha.push(s); }
+      aplicarQuoteAStock(s, r.quote);
+      const esUsa = (r.currency || s.currency) === 'USD';
+      if(esUsa && watchlist.length < WATCHLIST_MAX && !estaEnGrilla(tk) && !estaEnWatchlist(tk)){
+        const w = agregarAWatchlist(tk, s.name);
+        // El mercado de la alerta se adivinaba 'CLP' cuando el ticker no
+        // estaba en ninguna lista: re-sincronizar la manda como USD.
+        if(w.ok) sincronizarAlertasPrecio();
+      }
+      if(ambienteActivo === 'seguir' && typeof renderAmbienteSeguir === 'function') renderAmbienteSeguir();
+      if(ambienteActivo === 'cartera' && typeof renderAmbienteCartera === 'function') renderAmbienteCartera();
+    }).catch(() => {}).finally(() => _espPidiendo.delete(tk));
+  });
+}
+
 function carteraEsperaAvisoHTML(){
-  const tks = Object.keys(espera || {});
+  setTimeout(vigilarEsperasSinPrecio, 0);
+  const tks = Object.keys(espera || {}).sort();
   if(!tks.length) return '';
   const n = tks.length;
-  // Los primeros tres nombres alcanzan para reconocer de que se trata sin
-  // que la linea se parta en el telefono.
-  const muestra = tks.slice(0, 3).join(', ') + (n > 3 ? ` y ${n - 3} más` : '');
+  const filas = tks.map(tk => {
+    const reg = espera[tk] || {};
+    const s = todosLosStocks().find(x => x.ticker === tk);
+    const mon = s ? (s.currency === 'USD' ? 'USD' : 'CLP') : (/\.SN$/i.test(tk) ? 'CLP' : 'USD');
+    const hoy = (s && typeof s.price === 'number') ? s.price : null;
+    let obj = null, objTxt;
+    if(esRuptura(reg)){
+      obj = (typeof reg.maxPrevio === 'number' && reg.maxPrevio > 0) ? reg.maxPrevio : null;
+      objTxt = obj !== null ? 'espera ruptura de ' + fmtMoneda2(obj, mon) : 'ruptura sin máximo previo';
+    } else {
+      obj = (typeof reg.precio === 'number' && reg.precio > 0) ? reg.precio : null;
+      objTxt = obj !== null ? (reg.dir === 'sube' ? 'entra si sube a ' : 'entra si baja a ') + '<b>' + fmtMoneda2(obj, mon) + '</b>'
+                            : 'sin precio de entrada';
+    }
+    const pct = (hoy !== null && obj) ? (hoy / obj - 1) * 100 : null;
+    const dist = pct !== null ? ` <span class="cea-dist">(hoy ${pct > 0 ? '+' : ''}${fmtNum(pct, 1)}% vs. objetivo)</span>` : '';
+    const hoyTxt = hoy !== null ? `Hoy <b>${fmtMoneda2(hoy, mon)}</b>`
+      : `<span class="cea-faint">${_espPidiendo.has(tk) ? 'precio: pidiendo…' : 'sin precio todavía'}</span>`;
+    const cond = (reg.condicion || '').trim();
+    return `<li class="cea-fila">
+        <span class="cea-tk">${tk}</span>
+        <span>${hoyTxt}</span>
+        <span>· ${objTxt}${dist}</span>
+        <span class="cea-cond">${cond ? '“' + escEsp(cond) + '”' : '<span class="cea-faint">sin comentario — escríbelo en "A seguir"</span>'}</span>
+      </li>`;
+  }).join('');
   return `<div class="cartera-espera-aviso">
-      <span>⏳ <b>${n} ${n === 1 ? 'acción esperando entrada' : 'acciones esperando entrada'}</b> — ${muestra}.</span>
+      <span>⏳ <b>${n} ${n === 1 ? 'acción esperando entrada' : 'acciones esperando entrada'}</b></span>
       <button type="button" class="cartera-espera-ir" data-ir-seguir>Ver en "A seguir" ›</button>
+      <ul class="cea-lista">${filas}</ul>
     </div>`;
 }
 
 function objetivosHuerfanosHTML(){
-  const ts = tickersConObjetivoSinPosicion();
+  // Las que están esperando entrada no son huérfanas: su alerta ES el precio
+  // de entrada, y ya se ven arriba en la lista de espera (30-nov-2026).
+  const ts = tickersConObjetivoSinPosicion().filter(t => !(espera && espera[t]));
   if(!ts.length) return '';
   const filas = ts.map(t =>
       '<li style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-top:1px solid rgba(0,0,0,.08);">'
@@ -14441,6 +14753,23 @@ function exportarCarteraExcel(){
   descargarXlsx(`ipsa-cartera-${_hoyArchivo()}.xlsx`, [{nombre: 'Posiciones', filas: filasXls}]);
 }
 
+// ¿Esta posición la tienes por el reporte de Inversapiens o por cuenta
+// propia? (3-dic-2026). "Reporte" = está en el reporte cargado y lo sigues;
+// todo lo demás es "Propia", incluido lo que el reporte trae pero marcaste
+// "No lo sigo" (ahí la decisión es tuya, no del reporte).
+function origenPosicion(tk){
+  let it = null;
+  try { it = (typeof reporteIns !== 'undefined' && reporteIns) ? itemReporte(tk) : null; } catch(e){ it = null; }
+  if(!it) return {k: 'propia', t: 'Propia', title: 'No está en el reporte cargado: la tienes por cuenta propia.'};
+  if(!sigueReporte(tk)) return {k: 'propia', t: 'Propia', title: 'Está en el reporte, pero marcaste "No lo sigo": la manejas por cuenta propia.'};
+  const f = (typeof fechaCortaRep === 'function' && reporteIns.fecha) ? fechaCortaRep(reporteIns.fecha) : '';
+  return {k: 'reporte', t: 'Reporte', title: `Está en el reporte${f ? ' del ' + f : ''} y lo sigues (${it.idea.toLowerCase()}).`};
+}
+function chipOrigenHTML(tk){
+  const o = origenPosicion(tk);
+  return `<span class="chip-origen ${o.k}" title="${o.title}">${o.t}</span>`;
+}
+
 function tablaCarteraHTML(){
   const oculto = estaOculto();
   const {r, filas, tope} = datosTablaCartera();
@@ -14461,11 +14790,12 @@ function tablaCarteraHTML(){
   const corredoras = new Set();
   filas.forEach(x => x.plats.forEach(p => corredoras.add(p.id || 'sin')));
   const riesgoTotalPct = r.expTotal > 0 ? r.perdidaTotal / r.expTotal * 100 : 0;
+  const nDelReporte = filas.filter(x => origenPosicion(x.f.ticker).k === 'reporte').length;
 
   const cuerpo = filas.map(x => {
     const f = x.f;
     const clase = x.urgencia === 'alta' ? 'tc-alta' : (x.urgencia === 'media' ? 'tc-media' : 'tc-ok');
-    const chips = x.plats.length ? x.plats.map(p => chipPlat(p.id)).join(' ') : '';
+    const chips = (x.plats.length ? x.plats.map(p => chipPlat(p.id)).join(' ') + ' ' : '') + chipOrigenHTML(f.ticker);
     return `<tr class="${clase}" data-tc-ticker="${f.ticker}" title="${(x.pendiente || '').replace(/"/g, '&quot;')}">
       <th scope="row"><span class="tc-tk">${f.ticker}</span><span class="tc-nm">${chips}</span></th>
       <td>${fmtCantidad(f.cantidad, f.mon, f.ticker)}</td>
@@ -14484,7 +14814,7 @@ function tablaCarteraHTML(){
 
   const total = `<tr class="tc-total">
       <th scope="row"><span class="tc-tk">${filas.length} posiciones</span>
-        <span class="tc-nm">${corredoras.size} corredora(s)</span></th>
+        <span class="tc-nm">${corredoras.size} corredora(s) · ${nDelReporte} del reporte · ${filas.length - nDelReporte} propias</span></th>
       <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>${fmtMoneda(r.expTotal, oculto, 'CLP')}</td>
       <td>100%</td>
@@ -14500,6 +14830,7 @@ function tablaCarteraHTML(){
       <span class="alto"><b>${fmtMoneda(r.perdidaTotal, oculto, 'CLP')}</b> en juego · ${pct(riesgoTotalPct)}</span>
       ${salidas.length ? `<span class="alto"><b>${salidas.length}</b> ${salidas.length === 1 ? 'salida' : 'salidas'}</span>` : ''}
       ${sinStop.length ? `<span class="alto"><b>${sinStop.length}</b> sin stop</span>` : ''}
+      <span><b>${nDelReporte}</b> del reporte · <b>${filas.length - nDelReporte}</b> propias</span>
       ${sobre8.length ? `<span><b>${sobre8.length}</b> con el stop sobre tu ${RIESGO_MAX_PCT}%</span>` : ''}
     </p>
     <div class="tc-orden"><span class="tc-orden-k">ordenar por</span>${
@@ -14823,36 +15154,23 @@ function renderAmbienteCartera(){
         : '';
       return `<span class="cartera-pxq-obj" title="Si se cumple ${fmtMoneda2(precioObj, currency)}, tus ${fmtCantidad(pos.netoQ, currency, s.ticker)} título(s) valen ${fmtMoneda2(valor, currency)}.${detalle}">${cuerpo}</span>`;
     };
-    // ---- Check "Con stop +/-": ¿la orden esta puesta en la corredora? ----
-    // Se guarda el PRECIO confirmado, no un si/no. El check queda marcado
-    // solo mientras ese precio sea el mismo del campo: si mueves el objetivo
-    // (a mano o con el boton de la media 50) el check se apaga solo, porque
-    // en la corredora la orden sigue en el precio viejo hasta que la cambies.
-    // Sin posicion o sin precio en el campo no hay nada que confirmar.
-    const checkStopHTML = (campo, etiqueta) => {
-      const k = campo === 'sube' ? 'puestoSube' : 'puestoBaja';
-      const v = obj[campo];
-      const hay = held && v !== null && v !== undefined && v !== '' && isFinite(v);
-      const conf = obj[k];
-      const on = hay && conf !== null && conf !== undefined && Number(conf) === Number(v);
+    // ---- Check "Con stop" (unico desde 3-dic-2026) ----
+    // Una sola marca por posicion: "a esta le puse orden de salida en la
+    // corredora (arriba, abajo o las dos)". Antes eran dos checks que
+    // guardaban el PRECIO confirmado y se apagaban solos al mover el
+    // objetivo; Cristian pidio que no se desmarque al cambiar el numero y
+    // que sea uno solo. conStopMarcado() lee tambien las marcas viejas
+    // (puestoSube/puestoBaja) que lleguen de un respaldo o de otro equipo.
+    const checkStopHTML = () => {
+      const on = conStopMarcado(obj);
       const corredora = (typeof platsDePosicion === 'function')
         ? (platsDePosicion(pos) || []).map(p => p && p.id ? nombrePlat(p.id) : '').filter(Boolean).join(' / ') : '';
       const donde = corredora ? ` en ${corredora}` : ' en la corredora';
-      let title, clase;
-      if(!hay){
-        title = held ? `Escribe primero el precio de "${campo === 'sube' ? 'Vta si sube' : 'Vta si baja'}"` : 'Sin posición: no hay orden que poner';
-        clase = 'is-off';
-      } else if(on){
-        title = `Marcaste que la orden a ${fmtMoneda2(Number(v), currency)} está puesta${donde}.`;
-        clase = 'is-on';
-      } else {
-        const antes = (conf !== null && conf !== undefined && conf !== '')
-          ? ` Antes la habías marcado a ${fmtMoneda2(Number(conf), currency)}: cámbiala${donde} y vuelve a marcar.` : '';
-        title = `¿Ya pusiste la orden a ${fmtMoneda2(Number(v), currency)}${donde}?${antes}`;
-        clase = 'is-falta';
-      }
-      return `<label class="cartera-check-stop ${clase}" title="${title}">
-                <input type="checkbox" data-ticker="${s.ticker}" data-check-stop="${campo}" ${on ? 'checked' : ''} ${hay ? '' : 'disabled'}>${etiqueta}
+      const title = on
+        ? `Marcaste que tienes orden de salida puesta${donde} (arriba y/o abajo). Se queda marcada aunque cambies los precios; desmárcala cuando la retires.`
+        : `Márcala cuando pongas la orden de salida${donde}, hacia arriba y/o hacia abajo.`;
+      return `<label class="cartera-check-stop ${on ? 'is-on' : ''}" title="${title}">
+                <input type="checkbox" data-ticker="${s.ticker}" data-check-stop="1" ${on ? 'checked' : ''}><span class="ccs-txt">Con stop</span>
               </label>`;
     };
     const pxqHTML = (held && !estaOcultoPxQ())
@@ -14865,6 +15183,7 @@ function renderAmbienteCartera(){
           <button type="button" class="fav-btn ${esFav ? 'active' : ''}" data-accion="fav" data-ticker="${s.ticker}" title="Marcar como favorita">${esFav ? '★' : '☆'}</button>
           <span class="cartera-ticker mono" data-accion="abrir" data-ticker="${s.ticker}">${s.ticker}</span>
           <span class="cartera-name" data-accion="abrir" data-ticker="${s.ticker}">${s.name}</span>
+          ${held ? chipOrigenHTML(s.ticker) : ''}
           ${fichaChipHTML(s.ticker, {prio:true})}
           <span class="cartera-price-wrap" data-accion="abrir" data-ticker="${s.ticker}">
             <span class="cartera-price mono">${precioActual !== null ? fmtMoneda2(precioActual, currency) : ''}</span>
@@ -14882,7 +15201,6 @@ function renderAmbienteCartera(){
               <input type="number" step="any" min="0" inputmode="decimal" class="mono" data-ticker="${s.ticker}" data-campo="sube"
                      value="${(obj.sube !== null && obj.sube !== undefined) ? obj.sube : ''}" placeholder="—">
             </label>
-            ${held ? checkStopHTML('sube', '<span class="ccs-txt">Con stop </span>+') : ''}
             </div>
             ${pxqObjetivoHTML(subeNum)}
           </div>
@@ -14893,11 +15211,11 @@ function renderAmbienteCartera(){
               <input type="number" step="any" min="0" inputmode="decimal" class="mono" data-ticker="${s.ticker}" data-campo="baja"
                      value="${(obj.baja !== null && obj.baja !== undefined) ? obj.baja : ''}" placeholder="—">
             </label>
-            ${held ? checkStopHTML('baja', '<span class="ccs-txt">Con stop </span>−') : ''}
             </div>
             ${riesgoHTML}
             ${pxqObjetivoHTML(bajaNum)}
           </div>
+          ${held ? checkStopHTML() : ''}
         </div>
         ${montoRiesgoHTML}
         ${sugerenciaStopHTML(s, pos, obj, currency)}
@@ -15129,12 +15447,11 @@ function renderAmbienteCartera(){
   // dispositivos igual, porque va dentro de alertasPrecio.
   viewEl.querySelectorAll('[data-check-stop]').forEach(chk => {
     chk.addEventListener('change', () => {
-      const ticker = chk.dataset.ticker, campo = chk.dataset.checkStop;
+      const ticker = chk.dataset.ticker;
+      if(!alertasPrecio[ticker]) alertasPrecio[ticker] = {sube: null, baja: null};
       const o = alertasPrecio[ticker];
-      if(!o) return;
-      const k = campo === 'sube' ? 'puestoSube' : 'puestoBaja';
-      if(chk.checked && o[campo] !== null && o[campo] !== undefined) o[k] = Number(o[campo]);
-      else delete o[k];
+      delete o.puestoSube; delete o.puestoBaja;   // marcas viejas (dos checks)
+      if(chk.checked) o.conStop = true; else delete o.conStop;
       guardarAlertasPrecio();
       renderAmbienteCartera();
     });
@@ -18679,7 +18996,7 @@ function franjaReporteCarteraHTML(s, pos, obj){
   const sube = (obj && typeof obj.sube === 'number') ? obj.sube : null;
   if(it.idea === 'Vender'){
     return `<div class="rep-franja v"><span class="rep-franja-tit">Reporte ${f} · vender</span>
-      <span>${escEsp(textoVentaRep(it))}</span></div>`;
+      <span>${escEsp(textoVentaRep(it))}</span>${it.tipo === 'etf' ? comentarioRepHTML(it, true) : ''}</div>`;
   }
   const lineas = [], botones = [];
   const propBaja = it.tipo === 'etf' ? (it.d.sinPiso ? null : d.piso) : d.stop;
@@ -18703,6 +19020,7 @@ function franjaReporteCarteraHTML(s, pos, obj){
     : it.idea === 'Reducir' ? `baja a ${pctTxtRep(d.ahora)} %` : `mantener ${pctTxtRep(d.ahora)} %`);
   return `<div class="rep-franja"><span class="rep-franja-tit">Reporte ${f} · ${pesoTxt}</span>
     ${lineas.filter(Boolean).map(l => `<span>${l}</span>`).join('')}
+    ${comentarioRepHTML(it, true)}
     ${botones.length ? `<span class="rep-btns">${botones.join('')}</span>` : ''}</div>`;
 }
 
@@ -18872,6 +19190,16 @@ function zonaRep(it){
   return z;
 }
 
+// "Comentario del reporte" (3-dic-2026): el texto de la lámina del ticker
+// (lo que parsearReporte ya guardaba en d.texto). plegado=true lo deja como
+// <details> cerrado, para las filas donde abierto ocuparía demasiado.
+function comentarioRepHTML(it, plegado){
+  const tx = it && it.d && it.d.texto ? String(it.d.texto).trim() : '';
+  if(!tx) return '';
+  if(plegado) return `<details class="rep-coment"><summary>Comentario del reporte</summary>${escEsp(tx)}</details>`;
+  return `<div class="rep-coment"><span class="rep-coment-tit">Comentario del reporte</span>${escEsp(tx)}</div>`;
+}
+
 function botonNoSigoHTML(tk){
   return `<button type="button" class="rep-nosigo" data-rep-excl="${tk}">No lo sigo</button>`;
 }
@@ -18884,6 +19212,7 @@ function tarjetaVenderRep(it, pos){
       <span class="rep-nom">${escEsp(nombreRep(it))}</span>
       <span class="rep-pill v">${it.tipo === 'etf' ? `${it.d.antes} % → 0 %` : 'vender'}</span></div>
     <div class="rep-txt">${escEsp(textoVentaRep(it))}</div>
+    ${it.tipo === 'etf' ? comentarioRepHTML(it) : ''}
     ${tiene ? `<div class="rep-sub" style="margin-top:4px;">${tiene}</div>` : ''}
     <div class="rep-btns">
       <button type="button" class="rep-btn v" data-rep-ir="${it.tk}">Ver en Mi Cartera</button>
@@ -18936,6 +19265,7 @@ function filaRevisarRep(it, pos){
     <div class="rep-head"><span class="rep-tk" data-rep-abrir="${it.tk}">${it.tk}</span><span class="rep-nom">${escEsp(nombreRep(it))} · ${peso}</span></div>
     <div class="rep-txt" style="margin-top:3px;">${regla}</div>
     <div class="rep-txt" style="margin-top:2px;">${tuyo}</div>
+    ${comentarioRepHTML(it)}
     <div class="rep-btns">${btns.join('')}${botonNoSigoHTML(it.tk)}</div>
   </div>`;
 }
@@ -18969,6 +19299,7 @@ function tarjetaComprarRep(it, glob){
       <span>Peso</span><b>reporte ${d.ahora} %${tuRegla}</b>
     </div>
     ${estadoTxt ? `<div class="rep-txt">${estadoTxt}</div>` : ''}
+    ${comentarioRepHTML(it)}
     ${d.dudoso ? '<div class="rep-dudoso">Los números de esta fila no calzan con el precio de hoy: revísalos en el PDF.</div>' : ''}
     ${yaEspera && esperaDifiereDelReporte(it.tk) ? `<div class="rep-txt" style="color:var(--gold);">Tu espera en A seguir es de un reporte anterior: este cambió ${escEsp(esperaDifiereDelReporte(it.tk).texto)}.</div>` : ''}
     <div class="rep-btns">
@@ -18987,6 +19318,7 @@ function filaComprarEtfRep(it){
       <span class="rep-nom">${escEsp(nombreRep(it))} · ${d.antes > 0 ? `sube de ${d.antes} % a ${d.ahora} %` : `entra con ${d.ahora} %`}</span></div>
     <div class="rep-txt" style="margin-top:3px;">${d.piso ? `Piso: vende todo si ${d.pisoSemanal ? 'el viernes ' : ''}cierra bajo <b>${fmtRep(d.piso, it)}</b>.` : ''}
       ${d.fase ? ` Fase ${d.fase} de Weinstein.` : ''}</div>
+    ${comentarioRepHTML(it)}
     <div class="rep-btns"><a class="rep-btn c" href="#repCuadre">Ver cuánto comprar</a>${botonNoSigoHTML(it.tk)}</div>
   </div>`;
 }
@@ -19192,7 +19524,7 @@ function reportePrincipalHTML(R){
     return `<div class="rep-mini"><b data-rep-abrir="${it.tk}">${it.tk}</b><span>${fmtRep(it.d.zonaDesde, it)} – ${fmtRep(it.d.zonaHasta, it)}</span><span class="mono">${extra}</span>
       ${!espera[it.tk] ? (it.d.zonaDesde > 0 ? `<button type="button" class="rep-btn" data-rep-esperar="${it.tk}">Esperar</button>` : '<span></span>')
         : esperaDifiereDelReporte(it.tk) ? `<button type="button" class="rep-btn r" data-esp-rep-actualizar="${it.tk}" title="${escEsp(esperaDifiereDelReporte(it.tk).texto)}">Actualizar zona</button>`
-        : '<span class="rep-sub">en A seguir</span>'}</div>`;
+        : '<span class="rep-sub">en A seguir</span>'}${comentarioRepHTML(it, true)}</div>`;
   };
 
   return `<div class="plat-block">
