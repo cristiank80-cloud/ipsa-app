@@ -1681,6 +1681,14 @@
   .hoy-fuentes summary{cursor:pointer; font-size:12px; color:var(--ink-dim);}
   .hoy-fuentes ol{font-size:12px; padding-left:20px; margin:6px 0 0;}
   .hoy-fuentes a{color:var(--gold); word-break:break-word;}
+  /* Pre-apertura dentro de Mi Cartera (10-dic-2026): resumen arriba + una línea por posición */
+  .pa-cart{padding:12px 14px;}
+  .pa-cart .hoy-titular{font-size:13.5px; margin:6px 0 2px;}
+  .pa-cart .hoy-mercado span{font-size:11px; padding:3px 6px;}
+  .pa-pie{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:11.5px; color:var(--ink-dim);}
+  .pa-linea{font-size:11.5px; line-height:1.45; margin:6px 0 2px; padding:5px 8px; border-radius:6px; background:var(--bg-field); color:var(--ink);}
+  .pa-linea b{font-weight:700;} .pa-linea .alza{color:var(--verdigris);} .pa-linea .baja{color:var(--copper);}
+  .pa-linea .neutral, .pa-linea .mixto{color:var(--gold);}
 </style>
 </head>
 <body>
@@ -3281,8 +3289,74 @@ async function cargarPreApertura(fecha, forzar){
     }
   } finally {
     hoyEstado.cargando = false;
+    hoyEstado.intentoEn = Date.now();
     if(ambienteActivo === 'hoy') renderAmbienteHoy();
+    // Mi Cartera muestra un resumen (10-dic-2026): se redibuja solo si cambió
+    // el informe, para no pisar lo que se esté escribiendo en la pestaña.
+    const firma = paFirma();
+    // Firma vacía = la tarjeta mostraba "consultando…" o "aún no hay": también se redibuja.
+    if(ambienteActivo === 'cartera' && (firma !== hoyEstado.firmaCartera || !firma) && typeof renderAmbienteCartera === 'function') renderAmbienteCartera();
   }
+}
+
+// ---- Pre-apertura en Mi Cartera (10-dic-2026, a pedido) ----
+// Dos lugares: un resumen arriba de Patrimonio (sesgo, titular, cinco cifras
+// y un botón a la pestaña Hoy) y una línea en la tarjeta de cada posición que
+// el informe comenta. No pide nada nuevo al servidor: reusa hoyEstado / la
+// copia local de la pestaña Hoy. La línea por posición sale SOLO con el
+// informe de HOY -- la nota de ayer sobre un ticker ya no es noticia.
+function paInforme(){
+  const d = hoyEstado.datos || hoyCacheLeer();
+  return d && d.informe ? d.informe : null;
+}
+function paFirma(){ const i = paInforme(); return i ? (i.fecha + '|' + (i.revisado || '')) : ''; }
+function paPedirSiCorresponde(){
+  // Una consulta cada 5 minutos como máximo, también si la anterior falló:
+  // sin el tope, un servidor caído dejaría a Mi Cartera pidiendo en bucle.
+  if(hoyEstado.cargando) return;
+  if(Date.now() - (hoyEstado.intentoEn || 0) < 5 * 60 * 1000) return;
+  setTimeout(() => cargarPreApertura(), 0);
+}
+function preAperturaCarteraHTML(){
+  // Nunca debe romper Mi Cartera: si algo falla (p. ej. se llama antes de
+  // que exista hoyEstado), la tarjeta simplemente no aparece.
+  try { return preAperturaCarteraHTML_(); } catch(err){ return ''; }
+}
+function preAperturaCarteraHTML_(){
+  const inf = paInforme();
+  const e = escEsp;
+  hoyEstado.firmaCartera = paFirma();
+  let cuerpo;
+  if(!inf){
+    cuerpo = hoyEstado.cargando
+      ? `<p class="rep-txt" style="margin:0;">Consultando el informe… (si el servidor estaba dormido tarda cerca de un minuto)</p>`
+      : `<p class="rep-txt" style="margin:0;">Aún no hay informe de pre-apertura. Llega cada día hábil cerca de las 07:40.</p>`;
+  } else {
+    const esHoy = inf.fecha === hoyHoyChile();
+    const fecha = esHoy ? e(hoyFechaLarga(inf.fecha)) : `Último informe: ${e(hoyFechaLarga(inf.fecha))} (el de hoy aún no llega)`;
+    const hora = esHoy && inf.revisado ? ((inf.revisado.match(/\b\d{1,2}:\d{2}\b/) || [])[0] || '') : '';
+    const merc = Object.entries(inf.mercado || {});
+    const prefer = [/s&p/i, /nasdaq/i, /dow/i, /cobre/i, /usd\/clp|d[oó]lar/i];
+    let chips = prefer.map(rx => merc.find(([k]) => rx.test(k))).filter(Boolean);
+    if(chips.length < 3) chips = merc.slice(0, 5);
+    const n = esHoy ? (inf.mis_tickers || []).length : 0;
+    cuerpo = `<div class="hoy-fecha">${fecha}${hora ? ' · revisado ' + e(hora) : ''}</div>
+      ${inf.titular ? `<p class="hoy-titular"><span class="hoy-sesgo ${e(inf.sesgo)}">${e(inf.sesgo)}</span>${e(inf.titular)}</p>` : ''}
+      ${chips.length ? `<div class="hoy-mercado">${chips.map(([k, v]) => `<span>${e(k)} <b>${e(v)}</b></span>`).join('')}</div>` : ''}
+      <div class="pa-pie"><span>${n ? `${n} de tus posiciones aparecen en el informe ↓` : ''}</span>
+        <button type="button" class="rep-btn" data-ir-hoy>Ver informe completo →</button></div>`;
+  }
+  return `<p class="section-title section-title--con-btn">Pre-apertura de hoy ${btnSeccionHTML('pre-apertura', 'la pre-apertura')}</p>
+    <div data-sec-body="pre-apertura"><div class="plat-block pa-cart">${cuerpo}</div></div>`;
+}
+function preAperturaNotaHTML(ticker){
+  let inf; try { inf = paInforme(); } catch(err){ return ''; }
+  if(!inf || inf.fecha !== hoyHoyChile()) return '';
+  const t = (inf.mis_tickers || []).find(x => String(x.ticker || '').toUpperCase() === String(ticker).toUpperCase());
+  if(!t) return '';
+  const flecha = {alza: '▲', baja: '▼', mixto: '◆', neutral: '●'};
+  const sg = escEsp(t.sesgo || 'neutral');
+  return `<div class="pa-linea">Pre-apertura: <b class="${sg}">${flecha[t.sesgo] || '●'} ${sg}</b> · ${escEsp(t.nota || '')}</div>`;
 }
 
 function hoyInformeHTML(inf){
@@ -14686,6 +14760,7 @@ function renderAmbienteCartera(){
         <div class="cartera-pos">${held
           ? `Tienes ${fmtCantidad(pos.netoQ, currency, s.ticker)} título(s) · compra ${fmtMoneda2(pos.costoPromedio, currency)}${platsHTML}${pxqHTML}`
           : 'Sin posición registrada (se calcula sola desde "Mis movimientos")'}</div>
+        ${held ? preAperturaNotaHTML(s.ticker) : ''}
         <div class="cartera-alertas">
           <div class="cartera-campo-sube-wrap">
             <div class="cartera-campo-fila">
@@ -14791,6 +14866,7 @@ function renderAmbienteCartera(){
     <p style="font-size:12px; color:var(--ink-dim); margin:-6px 0 14px;">Favoritos y precios objetivo para Chile, acciones de EE.UU., ETF y Cripto — al cruzar un objetivo llega correo y push con el monto y el porcentaje de diferencia. La cantidad y el precio de compra se calculan solos desde "Mis movimientos".</p>
     ${carteraEsperaAvisoHTML()}
     ${objetivosHuerfanosHTML()}
+    ${preAperturaCarteraHTML()}
     <p class="section-title section-title--con-btn">Patrimonio ${btnSeccionHTML('patrimonio', 'Patrimonio')}</p>
     <div data-sec-body="patrimonio">${patrimonioHTML(d)}</div>
     <p class="section-title section-title--con-btn">Dónde está tu plata ${btnSeccionHTML('plataformas', 'Dónde está tu plata')}</p>
@@ -14821,6 +14897,10 @@ function renderAmbienteCartera(){
       renderAmbienteCartera();
     });
   });
+
+  const irHoyEl = viewEl.querySelector('[data-ir-hoy]');
+  if(irHoyEl) irHoyEl.addEventListener('click', () => cambiarAmbiente('hoy'));
+  try { paPedirSiCorresponde(); } catch(err){}
 
   const irSeguirEl = viewEl.querySelector('[data-ir-seguir]');
   if(irSeguirEl) irSeguirEl.addEventListener('click', () => cambiarAmbiente('seguir'));
