@@ -2730,6 +2730,8 @@ const stocksUSA = [
   {ticker:'KNSA',    name:"Kiniksa Pharmaceuticals",                          dec:2, currency:'USD'},
   {ticker:'CON',     name:"Concentra",                                        dec:2, currency:'USD'},
   {ticker:'ETON',    name:"Eton Pharmaceuticals",                             dec:2, currency:'USD'},
+  // Agregada a pedido (14-dic-2026). Acción normal (no ETF).
+  {ticker:'VCEL',    name:"Vericel",                                          dec:2, currency:'USD'},
   // -----------------------------------------------------------------------
   // ETF DE SECTOR E INDUSTRIA (27-ago-2026)
   // -----------------------------------------------------------------------
@@ -13132,6 +13134,8 @@ const GICS = {
   'KNSA':['Salud','Biotecnología'], 'CON':['Salud','Medicina laboral'],
   // Agregada a pedido (3-dic-2026).
   'ETON':['Salud','Farmacéuticas'],
+  // Agregada a pedido (14-dic-2026).
+  'VCEL':['Salud','Biotecnología'],
 };
 const SIN_CLASIFICAR = 'Sin clasificar';
 // Los ETF que NO son de un sector puntual: se marcan para poder decir en
@@ -13362,6 +13366,7 @@ var FICHA_PERFILES = {
   "KNSA": ["biotec", "Kiniksa: vive de ARCALYST (rilonacept), inyección semanal para la pericarditis recurrente; prepara un sucesor de dosis mensual (KPL-387)."],
   "CON": ["clinicas", "Concentra: la mayor red de salud ocupacional de EE.UU. (accidentes del trabajo, exámenes preocupacionales, test de drogas), pagada por empleadores y seguros laborales."],
   "ETON": ["farma", "Eton: fármacos para enfermedades raras, sobre todo hormonales (ALKINDI SPRINKLE, hidrocortisona para niños con insuficiencia suprarrenal; Increlex)."],
+  "VCEL": ["biotec", "Vericel: medicina regenerativa con células del propio paciente — MACI (cartílago de rodilla cultivado) y Epicel (piel cultivada para grandes quemados); también NexoBrid para quemaduras."],
   "COPEC": ["cl_energia", "Empresas Copec: distribución de combustibles (Copec, Terpel) y celulosa y forestal (Arauco)."],
   "FALABELLA": ["cl_retail", "Falabella: tiendas por departamento, Sodimac, Tottus, banco y venta en línea; Chile y la región."],
   "RIPLEY": ["cl_retail", "Ripley: tiendas por departamento, banco y centros comerciales; Chile y Perú."],
