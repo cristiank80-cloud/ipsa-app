@@ -577,6 +577,12 @@
   details.rep-coment > summary{cursor:pointer; font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); list-style-position:inside;}
   details.rep-coment[open] > summary{margin-bottom:3px;}
   .rep-mini > details.rep-coment{grid-column:1 / -1; margin-top:0;}
+  /* "+ A seguir" con los números del reporte (17-dic-2026) */
+  .rep-mini-params{grid-column:1 / -1; margin-top:-3px; font-family:'IBM Plex Sans',sans-serif; font-size:10.5px;
+                   color:var(--ink-dim); line-height:1.45;}
+  .rep-mini .rep-mini-params b{font-family:'IBM Plex Mono',monospace; color:var(--ink); font-weight:600; cursor:default;}
+  .rep-mini span.rep-mini-alerta{color:var(--copper); font-weight:600;}
+  .rep-lista-nota{margin:6px 0 2px;}
   .rep-segunpdf > summary{cursor:pointer; font-size:11px; color:var(--ink-dim); margin-bottom:6px;}
   .rep-edad{font-size:11.5px; color:var(--ink-dim);}
   .rep-edad.vieja{color:var(--copper); font-weight:600;}
@@ -1681,6 +1687,14 @@
   .hoy-fuentes summary{cursor:pointer; font-size:12px; color:var(--ink-dim);}
   .hoy-fuentes ol{font-size:12px; padding-left:20px; margin:6px 0 0;}
   .hoy-fuentes a{color:var(--gold); word-break:break-word;}
+  /* Pre-apertura dentro de Mi Cartera (10-dic-2026): resumen arriba + una línea por posición */
+  .pa-cart{padding:12px 14px;}
+  .pa-cart .hoy-titular{font-size:13.5px; margin:6px 0 2px;}
+  .pa-cart .hoy-mercado span{font-size:11px; padding:3px 6px;}
+  .pa-pie{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:11.5px; color:var(--ink-dim);}
+  .pa-linea{font-size:11.5px; line-height:1.45; margin:6px 0 2px; padding:5px 8px; border-radius:6px; background:var(--bg-field); color:var(--ink);}
+  .pa-linea b{font-weight:700;} .pa-linea .alza{color:var(--verdigris);} .pa-linea .baja{color:var(--copper);}
+  .pa-linea .neutral, .pa-linea .mixto{color:var(--gold);}
 </style>
 </head>
 <body>
@@ -3229,6 +3243,16 @@ const stocksUSA = [
   {ticker:'KNSA',    name:"Kiniksa Pharmaceuticals",                          dec:2, currency:'USD'},
   {ticker:'CON',     name:"Concentra",                                        dec:2, currency:'USD'},
   {ticker:'ETON',    name:"Eton Pharmaceuticals",                             dec:2, currency:'USD'},
+  // Agregada a pedido (14-dic-2026). Acción normal (no ETF).
+  {ticker:'VCEL',    name:"Vericel",                                          dec:2, currency:'USD'},
+  // Los ETF del reporte que no estaban (17-dic-2026). Mismo lugar y orden
+  // que en TICKERS_USA de backend/main.py. Son ETF: también van en
+  // ETFS_USA_SET, GICS, ETF_AMPLIOS y ETF_CLASE, más abajo.
+  {ticker:'IAK',     name:"Seguros EE.UU. · ETF de industria",                dec:2, currency:'USD'},
+  {ticker:'FSTA',    name:"Consumo básico (todo tamaño) · ETF",               dec:2, currency:'USD'},
+  {ticker:'VSDA',    name:"Dividendo acelerado · ETF",                        dec:2, currency:'USD'},
+  {ticker:'SELV',    name:"Baja volatilidad (activo) · ETF",                  dec:2, currency:'USD'},
+  {ticker:'DBEU',    name:"Europa (moneda cubierta) · ETF",                   dec:2, currency:'USD'},
   // -----------------------------------------------------------------------
   // ETF DE SECTOR E INDUSTRIA (27-ago-2026)
   // -----------------------------------------------------------------------
@@ -3276,9 +3300,10 @@ const ETFS_USA_SET = new Set([
   'XLK','XLV','XLF','XLY','XLP','XLE','XLI','XLB','XLU','XLRE','XLC',
   // Industria (12)
   'SMH','IGV','CIBR','XBI','ITA','KRE','XRT','XOP','GDX','IYT','PAVE','URA',
-  // Amplios, renta fija, metales, factores y países (21)
+  // Amplios, renta fija, metales, factores, países y los del reporte (26)
   'VOO','VTI','VT','VXUS','QQQM','QQQ','URSP','SCHD','VIG','BND','TLT',
   'GLD','SLV','DBC','ARKK','VLUE','MTUM','QUAL','USMV','EWJ','XMHQ',
+  'IAK','FSTA','VSDA','SELV','DBEU',
 ]);
 
 const stateUSA = stocksUSA.map(s => ({
@@ -3788,8 +3813,74 @@ async function cargarPreApertura(fecha, forzar){
     }
   } finally {
     hoyEstado.cargando = false;
+    hoyEstado.intentoEn = Date.now();
     if(ambienteActivo === 'hoy') renderAmbienteHoy();
+    // Mi Cartera muestra un resumen (10-dic-2026): se redibuja solo si cambió
+    // el informe, para no pisar lo que se esté escribiendo en la pestaña.
+    const firma = paFirma();
+    // Firma vacía = la tarjeta mostraba "consultando…" o "aún no hay": también se redibuja.
+    if(ambienteActivo === 'cartera' && (firma !== hoyEstado.firmaCartera || !firma) && typeof renderAmbienteCartera === 'function') renderAmbienteCartera();
   }
+}
+
+// ---- Pre-apertura en Mi Cartera (10-dic-2026, a pedido) ----
+// Dos lugares: un resumen arriba de Patrimonio (sesgo, titular, cinco cifras
+// y un botón a la pestaña Hoy) y una línea en la tarjeta de cada posición que
+// el informe comenta. No pide nada nuevo al servidor: reusa hoyEstado / la
+// copia local de la pestaña Hoy. La línea por posición sale SOLO con el
+// informe de HOY -- la nota de ayer sobre un ticker ya no es noticia.
+function paInforme(){
+  const d = hoyEstado.datos || hoyCacheLeer();
+  return d && d.informe ? d.informe : null;
+}
+function paFirma(){ const i = paInforme(); return i ? (i.fecha + '|' + (i.revisado || '')) : ''; }
+function paPedirSiCorresponde(){
+  // Una consulta cada 5 minutos como máximo, también si la anterior falló:
+  // sin el tope, un servidor caído dejaría a Mi Cartera pidiendo en bucle.
+  if(hoyEstado.cargando) return;
+  if(Date.now() - (hoyEstado.intentoEn || 0) < 5 * 60 * 1000) return;
+  setTimeout(() => cargarPreApertura(), 0);
+}
+function preAperturaCarteraHTML(){
+  // Nunca debe romper Mi Cartera: si algo falla (p. ej. se llama antes de
+  // que exista hoyEstado), la tarjeta simplemente no aparece.
+  try { return preAperturaCarteraHTML_(); } catch(err){ return ''; }
+}
+function preAperturaCarteraHTML_(){
+  const inf = paInforme();
+  const e = escEsp;
+  hoyEstado.firmaCartera = paFirma();
+  let cuerpo;
+  if(!inf){
+    cuerpo = hoyEstado.cargando
+      ? `<p class="rep-txt" style="margin:0;">Consultando el informe… (si el servidor estaba dormido tarda cerca de un minuto)</p>`
+      : `<p class="rep-txt" style="margin:0;">Aún no hay informe de pre-apertura. Llega cada día hábil cerca de las 07:40.</p>`;
+  } else {
+    const esHoy = inf.fecha === hoyHoyChile();
+    const fecha = esHoy ? e(hoyFechaLarga(inf.fecha)) : `Último informe: ${e(hoyFechaLarga(inf.fecha))} (el de hoy aún no llega)`;
+    const hora = esHoy && inf.revisado ? ((inf.revisado.match(/\b\d{1,2}:\d{2}\b/) || [])[0] || '') : '';
+    const merc = Object.entries(inf.mercado || {});
+    const prefer = [/s&p/i, /nasdaq/i, /dow/i, /cobre/i, /usd\/clp|d[oó]lar/i];
+    let chips = prefer.map(rx => merc.find(([k]) => rx.test(k))).filter(Boolean);
+    if(chips.length < 3) chips = merc.slice(0, 5);
+    const n = esHoy ? (inf.mis_tickers || []).length : 0;
+    cuerpo = `<div class="hoy-fecha">${fecha}${hora ? ' · revisado ' + e(hora) : ''}</div>
+      ${inf.titular ? `<p class="hoy-titular"><span class="hoy-sesgo ${e(inf.sesgo)}">${e(inf.sesgo)}</span>${e(inf.titular)}</p>` : ''}
+      ${chips.length ? `<div class="hoy-mercado">${chips.map(([k, v]) => `<span>${e(k)} <b>${e(v)}</b></span>`).join('')}</div>` : ''}
+      <div class="pa-pie"><span>${n ? `${n} de tus posiciones aparecen en el informe ↓` : ''}</span>
+        <button type="button" class="rep-btn" data-ir-hoy>Ver informe completo →</button></div>`;
+  }
+  return `<p class="section-title section-title--con-btn">Pre-apertura de hoy ${btnSeccionHTML('pre-apertura', 'la pre-apertura')}</p>
+    <div data-sec-body="pre-apertura"><div class="plat-block pa-cart">${cuerpo}</div></div>`;
+}
+function preAperturaNotaHTML(ticker){
+  let inf; try { inf = paInforme(); } catch(err){ return ''; }
+  if(!inf || inf.fecha !== hoyHoyChile()) return '';
+  const t = (inf.mis_tickers || []).find(x => String(x.ticker || '').toUpperCase() === String(ticker).toUpperCase());
+  if(!t) return '';
+  const flecha = {alza: '▲', baja: '▼', mixto: '◆', neutral: '●'};
+  const sg = escEsp(t.sesgo || 'neutral');
+  return `<div class="pa-linea">Pre-apertura: <b class="${sg}">${flecha[t.sesgo] || '●'} ${sg}</b> · ${escEsp(t.nota || '')}</div>`;
 }
 
 function hoyInformeHTML(inf){
@@ -6497,8 +6588,11 @@ var GLOSARIO_TEMAS = [
   {id:'cobertura', t:'Cobertura, núcleo y "se cortó por tiempo"', donde:'Explorar › resultado › línea de datos (Cobertura, Núcleo)', k:'cobertura nucleo cortado tiempo bajo el piso sp500 nasdaq',
    html:`<p>El <b>núcleo</b> es el S&amp;P 500 + el Nasdaq-100 + tu grilla. Si quedó completo, un número bajo de candidatas significa que de verdad no había. <b>Cobertura</b> = de cuántas de las revisables alcanzó a decidir. Las acciones bajo el piso del screener (precio, tamaño o volumen muy bajos) no se revisan a propósito: no pueden pasar el embudo.</p>
    <p>"Se cortó por tiempo" quiere decir que algo del núcleo quedó sin revisar: vuelve a ejecutar.</p>`},
-  {id:'datos-corrida', t:'Datos de la corrida', donde:'Explorar › al final, "Datos de la corrida" (se abre)', k:'datos corrida universo revisadas fuente tradingview yahoo',
-   html:`<p>El detalle técnico: cuántas había en el universo, cuántas se revisaron, de dónde salieron los datos (TradingView o Yahoo) y cuántas quedaron bajo el piso.</p>`},
+  {id:'datos-corrida', t:'Datos de la corrida', donde:'Explorar › al final, "Datos de la corrida" (se abre)', k:'datos corrida universo revisadas fuente tradingview yahoo sec',
+   html:`<p>El detalle técnico: cuántas había en el universo, cuántas se revisaron, de dónde salieron los datos (TradingView, la SEC o Yahoo) y cuántas quedaron bajo el piso.</p>`},
+  {id:'respaldo-sec', t:'Si TradingView no responde: la SEC', donde:'Explorar › Datos de la corrida (línea "Respaldo SEC")', k:'sec respaldo tradingview no responde capitalizacion crecimiento ttm sector sic adr año fiscal',
+   html:`<p>Cuando el screener de TradingView no contesta, la capitalización, el crecimiento y el sector salen de la <b>SEC</b>: los estados 10-K y 10-Q que cada empresa entrega al regulador. El crecimiento es el mismo que filtra TradingView (12 meses contra los 12 anteriores, <b>TTM</b>); si la empresa solo reporta años (20-F), es año fiscal contra el anterior y la cifra lleva <b>AÑO</b>. La capitalización es acciones en circulación × precio.</p>
+   <p>Lo que la SEC no da: el precio y las medias (salen de <b>Alpaca</b> si sus claves están en Render; si no, de Yahoo, más lento) y la capitalización de los ADR (la SEC no dice cuántas acciones representa cada uno). Eso lo intentan Yahoo y Nasdaq; si nadie lo da, la acción va a "Para revisar a mano". El sector y la industria salen del código SIC de la empresa, una clasificación más gruesa que la de TradingView.</p>`},
 ]},
 
 {id:'seguir', titulo:'A seguir: esperando entrada', intro:'La sala de espera entre "me interesa" y "la compré".', items:[
@@ -10247,7 +10341,8 @@ function explFmtCrec(a){
   const n = (typeof a.gB === 'number') ? a.gB : null;
   if(n === null) return '<span class="no">—</span>';
   const et = a.gF === 'ttm' ? '<span class="exp-ttm es-ttm">TTM</span>'
-           : a.gF === 'trimestral' ? '<span class="exp-ttm es-trim">TRIM</span>' : '';
+           : a.gF === 'trimestral' ? '<span class="exp-ttm es-trim">TRIM</span>'
+           : a.gF === 'anual' ? '<span class="exp-ttm es-trim" title="Año fiscal contra el anterior: la empresa no reporta trimestres a la SEC">AÑO</span>' : '';
   return `<span class="${n >= 0 ? 'ok' : 'no'}">${n}%</span> ${et}`;
 }
 
@@ -10308,6 +10403,8 @@ const ETF_CLASE = {
   XLI: 'Industriales', PAVE: 'Industriales', IYT: 'Industriales', ITA: 'Defensa',
   XLY: 'Consumo discrecional', XRT: 'Consumo discrecional', XLP: 'Consumo básico', XLC: 'Comunicaciones',
   XLU: 'Servicios básicos', XLRE: 'Inmobiliario', BND: 'Bonos', TLT: 'Bonos',
+  // Los del reporte (17-dic-2026).
+  IAK: 'Seguros', FSTA: 'Consumo básico', VSDA: 'Dividendos', SELV: 'Baja volatilidad', DBEU: 'Europa',
 };
 const ETF_DIST_MAX = 8;    // % bajo el máximo de 52 semanas, como el método 2
 const ETF_CONF_MIN = 3;    // confirmaciones de fase 2, como el método 2
@@ -10407,11 +10504,13 @@ function explorarResultadoHTML(analisis){
     <div class="expl-roto">
       <b>Este resultado está incompleto: faltan los fundamentales.</b>
       Ninguna de las ${ff.pedidos} acciones que llegaron al filtro de capitalización trajo ese dato
-      desde Yahoo, así que el embudo se cortó ahí. <b>"0 candidatas" acá no significa que no
+      (ni TradingView, ni la SEC, ni Yahoo, ni Nasdaq), así que el embudo se cortó ahí. <b>"0 candidatas" acá no significa que no
       hubiera: significa que no se pudieron evaluar.</b> Por eso no cuadra con TradingView.
+      ${ff.tradingview && ff.tradingview.ok === false ? `<br><span class="expl-roto-tec">TradingView: ${String(ff.tradingview.motivo || '?').replace(/</g,'&lt;')}.</span>` : ''}
+      ${ff.sec ? `<br><span class="expl-roto-tec">SEC: ${String(ff.sec.motivo || '?').replace(/</g,'&lt;')}${ff.sec.pedidas ? ` (${ff.sec.conDatos || 0} de ${ff.sec.pedidas} con datos)` : ''}.</span>` : ''}
       ${ff.crumb && ff.crumb.tiene === false
-        ? `<br><span class="expl-roto-tec">Motivo: Yahoo no entregó el token de sesión (${String(ff.crumb.motivo).replace(/</g,'&lt;')}).</span>`
-        : `<br><span class="expl-roto-tec">Motivo: ${JSON.stringify(ff.motivosFicha || {}).replace(/</g,'&lt;')} · lote: ${JSON.stringify(ff.motivosLote || []).replace(/</g,'&lt;')}</span>`}
+        ? `<br><span class="expl-roto-tec">Yahoo: no entregó el token de sesión (${String(ff.crumb.motivo).replace(/</g,'&lt;')}).</span>`
+        : `<br><span class="expl-roto-tec">Yahoo: ${JSON.stringify(ff.motivosFicha || {}).replace(/</g,'&lt;')} · lote: ${JSON.stringify(ff.motivosLote || []).replace(/</g,'&lt;')}</span>`}
     </div>` : '';
 
   // ---- EL SEGUNDO LISTADO: LOS ETF (23-sep-2026) -------------------------
@@ -10795,8 +10894,8 @@ function explorarResultadoHTML(analisis){
      </div>
      ${explGrupoAbierto ? explGrupoDetalleHTML(explGrupoAbierto) : ''}
      <p class="exp-limite" style="color:var(--ink-faint); border-color:var(--hairline); background:var(--bg-field);">
-       <b>Hasta dónde llegan estas listas.</b> El sector y la industria de cada acción los entrega Yahoo junto con la
-       capitalización, y eso solo se pidió para las ${(alcance.conFundamentales||[]).length} que pasaron precio, volumen
+       <b>Hasta dónde llegan estas listas.</b> El sector y la industria de cada acción llegan junto con la
+       capitalización (de TradingView, la SEC o Yahoo), y eso solo se pidió para las ${(alcance.conFundamentales||[]).length} que pasaron precio, volumen
        y tendencia. Por eso acá aparecen ${conGrupo} de las ${acciones.length} revisadas: las que se cayeron en los
        primeros tres filtros nunca llegaron a tener sector conocido. Las cuentas del embudo (paso 2) sí son sobre
        las ${acciones.length}.</p>`,
@@ -10820,7 +10919,7 @@ function explorarResultadoHTML(analisis){
      ${filtrosHTML}`,
     // 4 · revisar a mano
     `<p class="expl-section-title">Para revisar a mano (${mano.length})</p>
-     <p class="expl-section-nota">Técnicamente sanas pero les faltó un dato que Yahoo no entregó. Esconderlas sería
+     <p class="expl-section-nota">Técnicamente sanas pero les faltó un dato que ninguna fuente entregó (TradingView, la SEC, Yahoo ni Nasdaq). Esconderlas sería
      peor que mostrarlas con la advertencia: el dato que falta se ve en TradingView en dos segundos.</p>
      ${mano.length ? mano.map(c => explorarTarjetaHTML(c, 'mano')).join('') : '<p class="expl-empty">Ninguna esta vez.</p>'}`,
   ];
@@ -10847,12 +10946,15 @@ function explorarResultadoHTML(analisis){
         ${embudo.bajoPisoTV ? `<br><span style="color:var(--ink-faint);">Bajo el piso de TradingView, sin revisar a propósito: <b>${embudo.bajoPisoTV}</b>
           (precio, capitalización o volumen bajo el mínimo del screener; no pueden pasar el embudo del método). La cobertura se mide contra el resto.</span>` : ''}
         ${ff ? `<br><span style="color:var(--ink-faint);">Fundamentales: <b>${ff.conCapitalizacion}</b> de ${ff.pedidos} con capitalización
-          (${ff.porLote ?? 0} por lote) · crecimiento: <b>${ff.conCrecimientoTTM ?? 0}</b> en TTM, <b>${ff.conCrecimientoTrimestral ?? 0}</b> en trimestral.</span>` : ''}
+          (${ff.porLote ?? 0} por lote) · crecimiento: <b>${ff.conCrecimientoTTM ?? 0}</b> en TTM, <b>${ff.conCrecimientoTrimestral ?? 0}</b> en trimestral${ff.conCrecimientoAnual ? `, <b>${ff.conCrecimientoAnual}</b> en año fiscal` : ''}.</span>` : ''}
         ${ff && ff.tradingview ? `<br><span style="color:var(--ink-faint);">Fuente principal: ${ff.tradingview.ok
           ? `<b>screener de TradingView</b> — ${ff.tradingview.filas} acciones en ${fmtNum(ff.tradingview.segundos || 0, 1)} s (piso: precio ≥ ${ff.tradingview.piso.precio}, cap. ≥ ${fmtNum(ff.tradingview.piso.capB, 1)} B, vol. ≥ ${fmtNum(ff.tradingview.piso.volM, 1)} M; bajar un slider bajo el piso no trae acciones nuevas)`
-          : `TradingView no respondió (${String(ff.tradingview.motivo || '?').replace(/</g,'&lt;')}), se usó Yahoo`}</span>` : ''}
+          : `TradingView no respondió (${String(ff.tradingview.motivo || '?').replace(/</g,'&lt;')}): ${embudo.metricasPorAlpaca ? 'precio y medias de <b>Alpaca</b>' : 'precio y medias de Yahoo (un historial por acción, más lento)'}; ${ff.sec && ff.sec.conDatos ? 'capitalización, crecimiento y sector de la <b>SEC</b>, y lo que faltó, de Yahoo y Nasdaq' : 'fundamentales de Yahoo y Nasdaq'}`}</span>` : ''}
+        ${ff && ff.sec && ff.sec.pedidas ? `<br><span style="color:var(--ink-faint);">Respaldo SEC: <b>${ff.sec.conDatos || 0}</b> de ${ff.sec.pedidas} con datos
+          (${ff.sec.desdeCache || 0} de la caché, ${ff.sec.peticiones === 1 ? '1 petición' : (ff.sec.peticiones || 0) + ' peticiones'} en ${fmtNum(ff.sec.segundos || 0, 1)} s) · capitalización <b>${ff.sec.conCapitalizacion || 0}</b>,
+          crec. BPA <b>${ff.sec.conCrecBpa || 0}</b>, crec. ventas <b>${ff.sec.conCrecVentas || 0}</b>, sector <b>${ff.sec.conSector || 0}</b>${ff.sec.motivo && ff.sec.motivo !== 'ok' ? ` · ${String(ff.sec.motivo).replace(/</g,'&lt;')}` : ''}.</span>` : ''}
         ${typeof embudo.metricasPorLote === 'number' ? `<br><span style="color:var(--ink-faint);">Precio y medias: <b>${embudo.metricasPorLote}</b> por lote${
-          embudo.diagLote && embudo.diagLote.peticiones ? ` (${embudo.diagLote.peticiones} peticiones)` : ''} · <b>${embudo.metricasPorSerie ?? 0}</b> por historial completo.</span>` : ''}
+          embudo.diagLote && embudo.diagLote.peticiones ? ` (${embudo.diagLote.peticiones} peticiones)` : ''} · <b>${embudo.metricasPorSerie ?? 0}</b> por historial completo${embudo.metricasPorAlpaca ? ` · <b>${embudo.metricasPorAlpaca}</b> de Alpaca${embudo.diagAlpaca ? ` (${embudo.diagAlpaca.peticiones || 0} peticiones en ${fmtNum(embudo.diagAlpaca.segundos || 0, 1)} s)` : ''}` : ''}${embudo.diagAlpaca && embudo.diagAlpaca.ok === false ? ` · Alpaca: ${String(embudo.diagAlpaca.motivo || '?').replace(/</g,'&lt;')}` : ''}.</span>` : ''}
       </div>
       ${explComparacionHTML(embudo.comparacionLote)}
       ${notas.length ? `<ul style="font-size:11px; color:var(--ink-faint); line-height:1.6; margin:8px 0 0; padding-left:16px;">${notas.map(n=>`<li>${n.replace(/</g,'&lt;')}</li>`).join('')}</ul>` : ''}
@@ -11214,7 +11316,7 @@ function exportarExplorarExcel(finales, mano, etfs, fuera, meta, det){
     ['Motor', 'Motor de negocio (tabla de la app) o, si la empresa no está en ella, su industria. Explorar deja una candidata por motor.', c => c.mo ? c.mo.nombre : ''],
     ['Qué hace', 'A qué se dedica la empresa: tabla de la app o, si no está, el resumen de Yahoo (en inglés).', c => c.pf ? c.pf[1] : (c.fi && c.fi.perfil && c.fi.perfil.resumen ? c.fi.perfil.resumen + ' (Yahoo, en inglés)' : '')],
     ['Nombre', 'Nombre de la empresa.', c => c.x.n || ''],
-    ['Sector', 'Sector según la fuente de la corrida (TradingView o Yahoo).', c => c.x.se || ''],
+    ['Sector', 'Sector según la fuente de la corrida (TradingView, la SEC —código SIC— o Yahoo).', c => c.x.se || ''],
     ['Industria', 'Industria según la fuente de la corrida.', c => c.x.ind || ''],
     ['Precio USD (corrida)', 'Precio cuando corrió Explorar (fecha en Notas). El de hoy está en "Precio actual USD".', c => num(c.x.p)],
     ['Media 50', 'Media simple de 50 días al momento de la corrida.', c => num(c.x.c50)],
@@ -11226,7 +11328,7 @@ function exportarExplorarExcel(finales, mano, etfs, fuera, meta, det){
     ['Próximos resultados', 'Fecha del próximo reporte trimestral, o "ninguno hasta …" si el calendario no lo muestra.', c => c.rp ? c.rp : (c.rpS ? 'ninguno hasta ' + c.rpS : '')],
     ['Días hábiles a resultados', 'Días hábiles desde hoy hasta los resultados. Regla: no comprar si faltan 5 o menos.', c => (c.dh !== null && c.dh >= 0) ? c.dh : null],
     ['Cap. B', 'Capitalización bursátil, en miles de millones de USD.', c => num(c.x.cB)],
-    ['Crec. BPA %', 'Crecimiento del BPA que usó el embudo (TTM o último trimestre contra el mismo del año anterior).', c => num(c.x.gB)],
+    ['Crec. BPA %', 'Crecimiento del BPA que usó el embudo: TTM (TradingView o la SEC); último trimestre contra el mismo del año anterior si solo lo dio Yahoo; o año fiscal contra el anterior si la empresa solo reporta años a la SEC.', c => num(c.x.gB)],
     ['Crec. ventas %', 'Crecimiento de las ventas que usó el embudo.', c => num(c.x.gV)],
     ['Volumen 90d M', 'Volumen promedio diario de 90 días, en millones de acciones.', c => num(c.x.v)],
     ['Monto diario US$ M', 'Precio × volumen promedio: millones de dólares transados al día (la liquidez del método 2).', c => num(c.x.mo)],
@@ -12135,7 +12237,9 @@ function condicionesCompra(tk, reg, s){
   // 4 · resultados próximos
   const rep = s ? s.proximoReporte : null;
   let ok4 = null, det4 = 'Sin fecha de resultados todavía (Yahoo, TradingView y Nasdaq no contestaron).';
-  if(rep && rep.fecha){
+  // Un ETF no publica resultados (17-dic-2026): antes quedaba "sin dato" para siempre.
+  if(s && s.esEtf){ ok4 = true; det4 = 'Es un ETF: no publica resultados.'; }
+  else if(rep && rep.fecha){
     const n = diasHabilesHasta(rep.fecha);
     if(n !== null && n >= 0){
       ok4 = n > VENTANA_REPORTE_DIAS;
@@ -12192,14 +12296,15 @@ function barraZonaHTML(z, moneda){
 function esperaRupturaHTML(tk, reg, s, moneda, restantes, vencida, conPos, enWatch){
   const z = estadoZona(reg, s);
   const prop = maxPrevioPropuesto(s);
-  let clase = '', pill = ['esp-esperando', 'esperando ruptura'];
+  let clase = '', pill = ['esp-esperando', esEsperaEtfRep(reg) ? 'esperando' : 'esperando ruptura'];
   if(z.estado === 'dentro'){ clase = 'esp-lista'; pill = ['esp-ok', 'dentro de la zona']; }
   else if(z.estado === 'sobre'){ pill = ['esp-sobre', 'sobre la zona']; }
   else if(vencida){ clase = 'esp-caducada'; pill = ['esp-vencida', `caducó hace ${Math.abs(restantes)} d`]; }
   const dec = moneda === 'USD' ? 2 : 0;
   const estadoTxt = z.estado === 'dentro' ? 'Dentro de la zona: compra válida al cierre, si se cumplen las condiciones.'
-    : z.estado === 'sobre' ? `Cerró ${fmtNum(z.distPct, 1)}% sobre el máximo previo, fuera de la zona: persigues el precio. Espera un retroceso a la zona.`
-    : z.estado === 'bajo' ? `A ${fmtNum(-z.distPct, 1)}% de su máximo previo: todavía no rompe. No te anticipes.`
+    : z.estado === 'sobre' ? `Cerró ${fmtNum(z.distPct, 1)}% sobre ${esEsperaEtfRep(reg) ? 'su nivel de entrada' : 'el máximo previo'}, fuera de la zona: persigues el precio. Espera un retroceso a la zona.`
+    : z.estado === 'bajo' ? (esEsperaEtfRep(reg) ? `A ${fmtNum(-z.distPct, 1)}% de su nivel de entrada: espera que cierre sobre él.`
+                                                 : `A ${fmtNum(-z.distPct, 1)}% de su máximo previo: todavía no rompe. No te anticipes.`)
     : '';
   const vol = volumenCierre(s);
   return `<div class="esp-row ${clase}" data-esp="${tk}">
@@ -12222,11 +12327,11 @@ function esperaRupturaHTML(tk, reg, s, moneda, restantes, vencida, conPos, enWat
       </div>
       ${barraZonaHTML(z, moneda)}
       <div class="zona-datos">
-        <label for="espMax-${tk}">Máximo previo${reg.maxPrevioOrigen === 'propuesto' ? ' <span style="color:var(--ink-faint);">(propuesto: máx. de 30 semanas)</span>' : (reg.maxPrevioOrigen === 'reporte' ? ' <span style="color:var(--ink-faint);">(el del reporte)</span>' : '')}</label>
+        <label for="espMax-${tk}">${etiquetaMaxPrevioEsp(reg)}</label>
         <input type="number" step="any" min="0" id="espMax-${tk}" data-esp-maxprevio="${tk}"
                value="${typeof reg.maxPrevio === 'number' ? reg.maxPrevio : ''}" placeholder="${prop !== null ? prop : 'sin dato'}"
                title="Queda fijo hasta que lo cambies. Vacío = sin zona.">
-        ${(prop !== null && reg.maxPrevio !== prop)
+        ${(prop !== null && reg.maxPrevio !== prop && !esEsperaEtfRep(reg))
           ? `<button type="button" class="esp-usar" data-esp-usar-max="${tk}" data-valor="${prop}">usar máx. de 30 semanas · ${fmtMoneda2(prop, moneda)}</button>` : ''}
         ${z.zona ? `<span>Zona de compra ${reg.zonaHasta ? '(la del reporte)' : `(+${ZONA_PCT}%)`}</span><span class="zd-v">${fmtNum(z.zona.desde, dec)} – ${fmtNum(z.zona.hasta, dec)}</span>` : ''}
         ${vol ? `<span>Volumen del último cierre <span style="color:var(--ink-faint);">(dato)</span></span><span class="zd-v">${fmtNum(vol.veces, 1)}× su prom. 50 días</span>` : ''}
@@ -13565,12 +13670,18 @@ const GICS = {
   'KNSA':['Salud','Biotecnología'], 'CON':['Salud','Medicina laboral'],
   // Agregada a pedido (3-dic-2026).
   'ETON':['Salud','Farmacéuticas'],
+  // Agregada a pedido (14-dic-2026).
+  'VCEL':['Salud','Biotecnología'],
+  // Los ETF del reporte que no estaban (17-dic-2026).
+  'IAK':['Financieras','Seguros'], 'FSTA':['Consumo básico','Sector consumo básico'],
+  'VSDA':['Diversificado','Dividendos crecientes EE.UU.'], 'SELV':['Diversificado','Factor baja volatilidad EE.UU.'],
+  'DBEU':['Diversificado','Acciones de Europa (cubierto)'],
 };
 const SIN_CLASIFICAR = 'Sin clasificar';
 // Los ETF que NO son de un sector puntual: se marcan para poder decir en
 // pantalla que su peso no está repartido por sector.
 const ETF_AMPLIOS = ['VOO','VTI','VT','VXUS','SPY','IVV','QQQ','QQQM','SCHD','VIG','ARKK','BND','AGG','TLT','VLUE',
-                     'MTUM','QUAL','USMV','EWJ','XMHQ'];
+                     'MTUM','QUAL','USMV','EWJ','XMHQ','VSDA','SELV','DBEU'];
 function sectorDe(t){ return (GICS[t] || [SIN_CLASIFICAR, SIN_CLASIFICAR])[0]; }
 function industriaDe(t){ return (GICS[t] || [SIN_CLASIFICAR, SIN_CLASIFICAR])[1]; }
 
@@ -13795,6 +13906,7 @@ var FICHA_PERFILES = {
   "KNSA": ["biotec", "Kiniksa: vive de ARCALYST (rilonacept), inyección semanal para la pericarditis recurrente; prepara un sucesor de dosis mensual (KPL-387)."],
   "CON": ["clinicas", "Concentra: la mayor red de salud ocupacional de EE.UU. (accidentes del trabajo, exámenes preocupacionales, test de drogas), pagada por empleadores y seguros laborales."],
   "ETON": ["farma", "Eton: fármacos para enfermedades raras, sobre todo hormonales (ALKINDI SPRINKLE, hidrocortisona para niños con insuficiencia suprarrenal; Increlex)."],
+  "VCEL": ["biotec", "Vericel: medicina regenerativa con células del propio paciente — MACI (cartílago de rodilla cultivado) y Epicel (piel cultivada para grandes quemados); también NexoBrid para quemaduras."],
   "COPEC": ["cl_energia", "Empresas Copec: distribución de combustibles (Copec, Terpel) y celulosa y forestal (Arauco)."],
   "FALABELLA": ["cl_retail", "Falabella: tiendas por departamento, Sodimac, Tottus, banco y venta en línea; Chile y la región."],
   "RIPLEY": ["cl_retail", "Ripley: tiendas por departamento, banco y centros comerciales; Chile y Perú."],
@@ -14411,7 +14523,8 @@ function carteraEsperaAvisoHTML(){
     let obj = null, objTxt;
     if(esRuptura(reg)){
       obj = (typeof reg.maxPrevio === 'number' && reg.maxPrevio > 0) ? reg.maxPrevio : null;
-      objTxt = obj !== null ? 'espera ruptura de ' + fmtMoneda2(obj, mon) : 'ruptura sin máximo previo';
+      objTxt = obj !== null ? (esEsperaEtfRep(reg) ? 'entra si cierra sobre ' : 'espera ruptura de ') + fmtMoneda2(obj, mon)
+                            : (esEsperaEtfRep(reg) ? 'sin nivel de entrada' : 'ruptura sin máximo previo');
     } else {
       obj = (typeof reg.precio === 'number' && reg.precio > 0) ? reg.precio : null;
       objTxt = obj !== null ? (reg.dir === 'sube' ? 'entra si sube a ' : 'entra si baja a ') + '<b>' + fmtMoneda2(obj, mon) + '</b>'
@@ -15193,6 +15306,7 @@ function renderAmbienteCartera(){
         <div class="cartera-pos">${held
           ? `Tienes ${fmtCantidad(pos.netoQ, currency, s.ticker)} título(s) · compra ${fmtMoneda2(pos.costoPromedio, currency)}${platsHTML}${pxqHTML}`
           : 'Sin posición registrada (se calcula sola desde "Mis movimientos")'}</div>
+        ${held ? preAperturaNotaHTML(s.ticker) : ''}
         <div class="cartera-alertas">
           <div class="cartera-campo-sube-wrap">
             <div class="cartera-campo-fila">
@@ -15298,6 +15412,7 @@ function renderAmbienteCartera(){
     <p style="font-size:12px; color:var(--ink-dim); margin:-6px 0 14px;">Favoritos y precios objetivo para Chile, acciones de EE.UU., ETF y Cripto — al cruzar un objetivo llega correo y push con el monto y el porcentaje de diferencia. La cantidad y el precio de compra se calculan solos desde "Mis movimientos".</p>
     ${carteraEsperaAvisoHTML()}
     ${objetivosHuerfanosHTML()}
+    ${preAperturaCarteraHTML()}
     <p class="section-title section-title--con-btn">Patrimonio ${btnSeccionHTML('patrimonio', 'Patrimonio')}</p>
     <div data-sec-body="patrimonio">${patrimonioHTML(d)}</div>
     <p class="section-title section-title--con-btn">Dónde está tu plata ${btnSeccionHTML('plataformas', 'Dónde está tu plata')}</p>
@@ -15328,6 +15443,10 @@ function renderAmbienteCartera(){
       renderAmbienteCartera();
     });
   });
+
+  const irHoyEl = viewEl.querySelector('[data-ir-hoy]');
+  if(irHoyEl) irHoyEl.addEventListener('click', () => cambiarAmbiente('hoy'));
+  try { paPedirSiCorresponde(); } catch(err){}
 
   const irSeguirEl = viewEl.querySelector('[data-ir-seguir]');
   if(irSeguirEl) irSeguirEl.addEventListener('click', () => cambiarAmbiente('seguir'));
@@ -18291,6 +18410,49 @@ function listaTickersReporte(txt){
 }
 function sinTildesReporte(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); }
 
+// El stop de un ETF escrito de otra forma (17-dic-2026). Desde el reporte del
+// 18-nov los ETF traen "un stoploss holgado bajo la media de 200 días que
+// coincide con el piso de octubre en los 135,2" (IAK), "Dejamos el stoploss
+// en 58,7 …" (XLE) o "si una semana (viernes) cierra bajo los 660 se vende"
+// (VOO). El lector solo entendía "vender todo si cierra bajo …": esos
+// quedaban sin piso y la app ponía la media de 200 días −2 % en su lugar.
+// Lo usa parsearReporte y, para el reporte que ya estaba cargado,
+// completarPisoEtfRep (desde itemsReporte), sin volver a subir el PDF.
+function pisoEtfDeTexto(tx){
+  const t = String(tx || '').replace(/\s+/g, ' ');
+  // El número entero o nada: (?![\d]|[.,]\d) impide quedarse con "20" de "200 días".
+  const sl = t.match(/stop\s?loss\b[^.]{0,110}?\ben\s+(?:los\s+)?(\d(?:[\d.,]*\d)?)(?!\d|[.,]\d)(?!\s*(?:semanas|días|dias|%))/i);
+  if(sl){
+    const v = numReporte(sl[1]);
+    if(v > 0){
+      const frase = t.slice(sl.index).split(/\.\s/)[0];
+      const mm = frase.match(/bajo la (media de \d+ (?:días|semanas))/i);
+      return {piso: v, regla: mm ? `stop loss bajo la ${mm[1]}` : 'stop loss del reporte', semanal: false};
+    }
+  }
+  const sem = t.match(/si (?:una semana|el viernes)[^.]{0,20}?cierra bajo (?:los\s+)?(\d(?:[\d.,]*\d)?)(?!\d|[.,]\d)[^.]{0,30}?(?:se vende|vendemos)/i);
+  if(sem){
+    const v = numReporte(sem[1]);
+    // Sin regla en texto: "el viernes" ya lo dice pisoSemanal, y repetirlo
+    // en el paréntesis de "Vende todo si el viernes cierra bajo …" sobra.
+    if(v > 0) return {piso: v, regla: null, semanal: true};
+  }
+  return null;
+}
+// El reporte que ya estaba cargado se leyó con el lector anterior: se le
+// completa el piso desde el texto de su lámina. Solo si no trae piso, y con
+// el mismo control que corregirNumerosReporte (que se parezca al precio).
+function completarPisoEtfRep(d){
+  if(!d || d.piso > 0 || d.sinPiso || !d.texto) return;
+  const p = pisoEtfDeTexto(d.texto);
+  if(!p) return;
+  try {
+    const s = todosLosStocks().find(x => x.ticker === d.ticker);
+    if(s && s.price > 0 && !(p.piso / s.price >= 0.4 && p.piso / s.price <= 2.5)) return;
+  } catch(e){}
+  d.piso = p.piso; d.pisoRegla = p.regla; d.pisoSemanal = p.semanal; d.pisoDeTexto = true;
+}
+
 // Lee el texto de las páginas y devuelve el reporte en la forma que usa la
 // app. Nunca lanza: lo que no encuentra lo deja vacío y lo anota en `avisos`.
 function parsearReporte(paginas, archivo){
@@ -18357,6 +18519,11 @@ function parsearReporte(paginas, archivo){
         // número claro: "bajo la media de 30 semanas" sin número no es piso.
         const v4 = tx.match(/(?:vender todo|venta total|vendemos todo|vender completo|vender el (?:último|restante)[^.]{0,15})[^.]{0,70}?(?:bajo|pierde)\s+(?:(la media de \d+ (?:días|semanas))[^.]{0,30}?\ben\s+)?(?:los\s+)?(\d[\d.,]*\d)(?!\s*(?:semanas|días|%))(?:\s*\(([^)]*)\))?/i);
         if(v4){ e.piso = numReporte(v4[2]); e.pisoRegla = v4[3] || v4[1] || 'escrito en el reporte'; e.pisoSemanal = false; e.pisoViejo = true; }
+        else {
+          // Desde el 18-nov: "stoploss … en los X" o "si una semana cierra bajo los X se vende".
+          const v5 = pisoEtfDeTexto(tx);
+          if(v5){ e.piso = v5.piso; e.pisoRegla = v5.regla; e.pisoSemanal = v5.semanal; e.pisoDeTexto = true; }
+        }
       }
       const rc = tx.match(/recompramos al cerrar sobre (?:los )?([\d.,]+)/i)
               || tx.match(/volvemos a comprar si cierra sobre (?:los )?([\d.,]+)/i)
@@ -18583,7 +18750,7 @@ function ideaNormalRep(it){
 function itemsReporte(R){
   if(!R) return [];
   const out = [];
-  (R.etf || []).forEach(d => out.push({tk: d.ticker, tipo: 'etf', d, idea: ideaNormalRep(d)}));
+  (R.etf || []).forEach(d => { completarPisoEtfRep(d); out.push({tk: d.ticker, tipo: 'etf', d, idea: ideaNormalRep(d)}); });
   (R.usa || []).forEach(d => out.push({tk: d.ticker, tipo: 'usa', d, idea: ideaNormalRep(d)}));
   (R.chile || []).forEach(d => out.push({tk: d.ticker, tipo: 'chile', d, idea: ideaNormalRep(d)}));
   (R.chileSalen || []).forEach(d => {
@@ -18703,36 +18870,121 @@ async function sumarAWatchlistBuscando(tk, btn){
   return true;
 }
 
-// "Esperar en A seguir": crea la espera en modo ruptura con la zona, el stop,
-// las tomas y el peso del reporte. El servidor avisa al cierre si cierra
+// ---- "+ A seguir" desde el reporte (17-dic-2026) ---------------------------
+// Cristian pidió que lo que el reporte trae y él no tiene ("no las tienes")
+// se pueda mandar a A seguir con un botón, llevando los números del reporte.
+// La espera queda en modo ruptura: el servidor avisa al cierre si cerró
 // dentro de la zona (el mismo aviso de siempre de las rupturas).
+//  * Acciones: la zona, el stop, las tomas de 1/3 y el peso del reporte.
+//  * ETF: el reporte no trae zona de compra; trae un piso (el stop) y a veces
+//    la recompra ("recompramos al cerrar sobre X"). La zona va de la
+//    recompra -o del piso, si no la trae- a +ZONA_PCT %: el mismo tope de una
+//    ruptura, para no perseguir el precio. El piso hace de stop. Sin números
+//    en el reporte, la regla de la app (media de 200 días, piso −2 %), igual
+//    que pisoEtf().
+function paramsEsperaRep(it){
+  if(!it || !it.d || it.tipo === 'cripto') return null;
+  const d = it.d;
+  const peso = typeof d.ahora === 'number' ? d.ahora : null;
+  if(it.tipo !== 'etf'){
+    if(!(d.zonaDesde > 0)) return null;
+    return {tipo: it.tipo, desde: d.zonaDesde, hasta: d.zonaHasta > d.zonaDesde ? d.zonaHasta : null,
+            stop: d.stop > 0 ? d.stop : null, toma1: d.toma1 > 0 ? d.toma1 : null, toma2: d.toma2 > 0 ? d.toma2 : null, peso};
+  }
+  const p = pisoEtf(it.tk);
+  const piso = p && !p.sinPiso && p.nivel > 0 ? p.nivel : null;
+  const recompra = p && p.recompra > 0 ? p.recompra : null;
+  const origen = p ? p.origen : null;
+  let desde = recompra || piso;
+  let entrada = recompra ? (origen === 'reporte' ? 'recompra' : 'media200') : (piso ? 'piso' : null);
+  if(!desde){
+    // "Sin regla de piso" en el reporte: la entrada es su media de 200 días.
+    const s = stockRep(it.tk);
+    if(s && s.sma200 > 0){ desde = Math.round(s.sma200 * 100) / 100; entrada = 'media200'; }
+  }
+  return {tipo: 'etf', desde: desde || null, hasta: null, stop: piso, toma1: null, toma2: null, peso,
+          piso, recompra, sobreventa: p && p.sobreventa > 0 ? p.sobreventa : null,
+          viernes: !!(p && p.viernes), regla: (p && p.regla) || null, origen, sinPiso: !!(p && p.sinPiso), entrada};
+}
+// La zona que tendría en A seguir, con el estado de hoy (dentro/sobre/bajo).
+function zonaEsperaRep(it, pr){
+  if(!pr || !(pr.desde > 0)) return null;
+  if(pr.tipo !== 'etf') return zonaRep(it);
+  const reg = {modo: 'ruptura', maxPrevio: pr.desde, zonaHasta: pr.hasta};
+  const s = stockRep(it.tk);
+  if(!s || typeof s.price !== 'number') return {zona: zonaDeRegistro(reg, 'USD'), cierre: null, estado: null, distPct: null};
+  return estadoZona(reg, s);
+}
+function registroReporteEspera(pr){
+  const r = {fecha: reporteIns.fecha, stop: pr.stop || null, toma1: pr.toma1 || null, toma2: pr.toma2 || null, peso: pr.peso || null};
+  if(pr.tipo === 'etf'){
+    Object.assign(r, {tipo: 'etf', piso: pr.piso || null, recompra: pr.recompra || null, sobreventa: pr.sobreventa || null,
+                      viernes: !!pr.viernes, regla: pr.regla || null, nivelOrigen: pr.origen || null, entrada: pr.entrada || null});
+  }
+  return r;
+}
+// Termina en "(reporte dd-mmm)" a propósito: así actualizarEsperaDesdeReporte
+// sabe que la escribió el reporte y la puede rehacer.
+function condicionEsperaRep(pr){
+  const f = fechaCortaRep(reporteIns.fecha), peso = pr.peso !== null && pr.peso !== undefined ? pctTxtRep(pr.peso) : '?';
+  if(pr.tipo !== 'etf') return `Comprar ${peso} % si cierra en la zona (reporte ${f})`;
+  if(!(pr.desde > 0)) return `Comprar ${peso} %: el reporte no trae piso ni recompra, escribe tu nivel (reporte ${f})`;
+  const donde = pr.entrada === 'recompra' ? 'sobre su recompra' : (pr.entrada === 'media200' ? 'sobre su media de 200 días' : 'sobre su piso');
+  return `Comprar ${peso} % si cierra ${donde}, sin pasar de +${ZONA_PCT} % (reporte ${f})`;
+}
+function esEsperaEtfRep(reg){ return !!(reg && reg.reporte && reg.reporte.tipo === 'etf'); }
+// El rótulo del número de una ruptura en A seguir: en un ETF del reporte no
+// es un "máximo previo" sino su nivel de entrada.
+function etiquetaMaxPrevioEsp(reg){
+  const f = t => ` <span style="color:var(--ink-faint);">(${t})</span>`;
+  if(esEsperaEtfRep(reg)){
+    const e = reg.maxPrevioOrigen === 'reporte' ? reg.reporte.entrada : null;
+    return 'Nivel de entrada' + (e === 'recompra' ? f('la recompra del reporte') : e === 'piso' ? f('el piso del reporte')
+      : e === 'media200' ? f('su media de 200 días') : '');
+  }
+  return 'Máximo previo' + (reg && reg.maxPrevioOrigen === 'propuesto' ? f('propuesto: máx. de 30 semanas')
+    : (reg && reg.maxPrevioOrigen === 'reporte' ? f('el del reporte') : ''));
+}
+
 async function esperarDesdeReporte(tk, btn){
   const it = itemReporte(tk);
-  if(!it || !(it.d.zonaDesde > 0)) return;
+  if(!it) return;
   if(espera[tk]){ cambiarAmbiente('seguir'); setTimeout(() => irAFilaEspera(tk), 80); return; }
+  if(!paramsEsperaRep(it)) return;
   if(tienePosicion(tk)){
     alert(`Ya tienes ${tk}. En una acción que ya tienes, la alerta de precio es tu stop: revísala en Mi Cartera.`);
     return;
   }
-  if(!stockRep(tk)){
+  // Fuera de la grilla y de la watchlist el servidor no le pide precio, y sin
+  // precio el aviso no suena (aunque la app la haya mirado con su ficha).
+  if(!estaEnGrilla(tk) && !estaEnWatchlist(tk)){
     if(it.tipo === 'chile'){
       alert(`${tk} no está en tu grilla de Chile, así que la app no tiene su precio y no podría avisarte.\n\n`
           + 'Hay que agregarla a la grilla (backend y app): pídelo y queda lista para esperarla.');
       return;
     }
+    if(it.tipo === 'etf'){
+      alert(`${tk} no está en tu grilla de ETF, así que la app no tiene su precio y no podría avisarte `
+          + '(el servidor no acepta ETF en la watchlist personal).\n\n'
+          + 'Hay que agregarlo a la grilla de ETF (backend y app): pídelo y queda listo para esperarlo.');
+      return;
+    }
     if(!(await sumarAWatchlistBuscando(tk, btn))) return;
   }
-  const d = it.d;
+  // Se calcula después de buscarla: la media de 200 días de un ETF sin
+  // números en el reporte llega con el precio.
+  const pr = paramsEsperaRep(it);
+  if(!pr) return;
   espera[tk] = {
     modo: 'ruptura',
-    maxPrevio: d.zonaDesde,
-    maxPrevioOrigen: 'reporte',
-    zonaHasta: (d.zonaHasta > d.zonaDesde) ? d.zonaHasta : null,
-    condicion: `Comprar ${d.ahora || '?'} % si cierra en la zona (reporte ${fechaCortaRep(reporteIns.fecha)})`,
+    maxPrevio: pr.desde > 0 ? pr.desde : null,
+    maxPrevioOrigen: pr.desde > 0 ? 'reporte' : 'vacio',
+    condicion: condicionEsperaRep(pr),
     desde: hoyISO(),
     dias: ESPERA_DIAS_DEFAULT,
-    reporte: {fecha: reporteIns.fecha, stop: d.stop || null, toma1: d.toma1 || null, toma2: d.toma2 || null, peso: d.ahora || null},
+    reporte: registroReporteEspera(pr),
   };
+  if(pr.hasta) espera[tk].zonaHasta = pr.hasta;
   guardarEspera();
   sincronizarAlertasPrecio();
   renderAmbienteReporte();
@@ -18913,31 +19165,36 @@ function esperaDifiereDelReporte(tk){
   const reg = espera[tk];
   if(!reg || !reg.reporte || !reporteIns || !reporteIns.fecha || !(reporteIns.fecha > (reg.reporte.fecha || ''))) return null;
   const it = itemReporte(tk);
-  if(!it || it.idea === 'Vender' || !(it.d.zonaDesde > 0)) return null;
-  const d = it.d;
+  if(!it || it.idea === 'Vender') return null;
+  const pr = paramsEsperaRep(it);
+  if(!pr || !(pr.desde > 0)) return null;
+  // Un ETF sin números en el reporte sigue a su media de 200 días, que se
+  // mueve sola cada día: eso no es "el reporte cambió" (17-dic-2026).
+  if(pr.tipo === 'etf' && pr.origen !== 'reporte') return null;
   const igual = (x, y) => (typeof x === 'number' && typeof y === 'number') ? Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)) : (x == null && y == null);
-  const hastaN = d.zonaHasta > d.zonaDesde ? d.zonaHasta : null;
   const hastaV = (typeof reg.zonaHasta === 'number') ? reg.zonaHasta : null;
-  const zona = !igual(reg.maxPrevio, d.zonaDesde) || !igual(hastaV, hastaN);
-  const stop = d.stop > 0 && !igual(typeof reg.reporte.stop === 'number' ? reg.reporte.stop : null, d.stop);
+  const stopV = typeof reg.reporte.stop === 'number' ? reg.reporte.stop : null;
+  const zona = !igual(reg.maxPrevio, pr.desde) || !igual(hastaV, pr.hasta || null);
+  const stop = pr.stop > 0 && !igual(stopV, pr.stop);
   if(!zona && !stop) return null;
-  const t = [];
-  if(zona) t.push(`la zona de ${fmtRep(reg.maxPrevio, it)} – ${fmtRep(hastaV, it)} a ${fmtRep(d.zonaDesde, it)} – ${fmtRep(hastaN, it)}`);
-  if(stop) t.push(`el stop de ${fmtRep(reg.reporte.stop, it)} a ${fmtRep(d.stop, it)}`);
+  const etf = pr.tipo === 'etf', t = [];
+  if(zona) t.push(etf ? `la entrada de ${fmtRep(reg.maxPrevio, it)} a ${fmtRep(pr.desde, it)}`
+                      : `la zona de ${fmtRep(reg.maxPrevio, it)} – ${fmtRep(hastaV, it)} a ${fmtRep(pr.desde, it)} – ${fmtRep(pr.hasta, it)}`);
+  if(stop) t.push(`${etf ? 'el piso' : 'el stop'} de ${fmtRep(stopV, it)} a ${fmtRep(pr.stop, it)}`);
   return {texto: t.join(' y '), fecha: reporteIns.fecha};
 }
 
 function actualizarEsperaDesdeReporte(tk){
   const reg = espera[tk], it = itemReporte(tk);
-  if(!reg || !it || !reporteIns || !(it.d.zonaDesde > 0)) return;
-  const d = it.d;
+  const pr = paramsEsperaRep(it);
+  if(!reg || !it || !reporteIns || !pr || !(pr.desde > 0)) return;
   // La condición escrita por el reporte se rehace; la tuya no se toca.
   const auto = !reg.condicion || /^Comprar .* \(reporte [^)]*\)$/.test(reg.condicion);
-  reg.maxPrevio = d.zonaDesde;
+  reg.maxPrevio = pr.desde;
   reg.maxPrevioOrigen = 'reporte';
-  if(d.zonaHasta > d.zonaDesde) reg.zonaHasta = d.zonaHasta; else delete reg.zonaHasta;
-  reg.reporte = {fecha: reporteIns.fecha, stop: d.stop || null, toma1: d.toma1 || null, toma2: d.toma2 || null, peso: d.ahora || null};
-  if(auto) reg.condicion = `Comprar ${d.ahora || '?'} % si cierra en la zona (reporte ${fechaCortaRep(reporteIns.fecha)})`;
+  if(pr.hasta) reg.zonaHasta = pr.hasta; else delete reg.zonaHasta;
+  reg.reporte = registroReporteEspera(pr);
+  if(auto) reg.condicion = condicionEsperaRep(pr);
   guardarEspera();
   sincronizarAlertasPrecio();
   if(ambienteActivo === 'seguir' && typeof renderAmbienteSeguir === 'function') renderAmbienteSeguir();
@@ -18966,9 +19223,20 @@ function datosReporteEsperaHTML(tk, reg, moneda){
   const ref = (s && typeof s.price === 'number') ? s.price : reg.maxPrevio;
   const dist = (r.stop > 0 && ref > 0) ? (1 - r.stop / ref) * 100 : null;
   let h = '';
-  if(r.stop) h += `<span>Stop del reporte</span><span class="zd-v">${fmtRep(r.stop, it)}${dist !== null ? ` · −${fmtNum(dist, 1)} %` : ''}</span>`;
-  if(r.toma1) h += `<span>Tomas de 1/3</span><span class="zd-v">${fmtRep(r.toma1, it)}${r.toma2 ? ` · ${fmtRep(r.toma2, it)}` : ''}</span>`;
-  if(r.peso) h += `<span>Peso en el reporte</span><span class="zd-v">${r.peso} %</span>`;
+  // Con el precio ya bajo el stop o el piso, "−x %" saldría con doble signo.
+  const dTxt = dist === null ? '' : (dist > 0 ? ` · −${fmtNum(dist, 1)} %` : ' · hoy está bajo él');
+  if(r.tipo === 'etf'){
+    // ETF (17-dic-2026): el piso hace de stop; recompra y sobreventa, las del reporte.
+    const delRep = r.nivelOrigen === 'reporte';
+    if(r.stop) h += `<span>${delRep ? 'Piso del reporte' : 'Piso (media 200 −2 %)'}${r.viernes ? ' · cierre del viernes' : ''}</span><span class="zd-v">${fmtRep(r.stop, it)}${dTxt}</span>`;
+    if(r.regla && delRep && r.regla !== 'escrito en el reporte') h += `<span>Regla del piso</span><span class="zd-v">${escEsp(r.regla)}</span>`;
+    if(r.recompra && delRep) h += `<span>Recompra del reporte</span><span class="zd-v">al cerrar sobre ${fmtRep(r.recompra, it)}</span>`;
+    if(r.sobreventa && delRep) h += `<span>Sobreventa del reporte</span><span class="zd-v">bajo ${fmtRep(r.sobreventa, it)}</span>`;
+  } else {
+    if(r.stop) h += `<span>Stop del reporte</span><span class="zd-v">${fmtRep(r.stop, it)}${dTxt}</span>`;
+    if(r.toma1) h += `<span>Tomas de 1/3</span><span class="zd-v">${fmtRep(r.toma1, it)}${r.toma2 ? ` · ${fmtRep(r.toma2, it)}` : ''}</span>`;
+  }
+  if(r.peso) h += `<span>Peso en el reporte</span><span class="zd-v">${pctTxtRep(r.peso)} %</span>`;
   // El reporte nuevo movió la zona o el stop (6-nov-2026): se dice y se ofrece actualizar.
   const dif = esperaDifiereDelReporte(tk);
   if(dif){
@@ -19306,21 +19574,76 @@ function tarjetaComprarRep(it, glob){
       ${yaEspera && esperaDifiereDelReporte(it.tk) ? `<button type="button" class="rep-btn r" data-esp-rep-actualizar="${it.tk}">Actualizar tu espera a esta zona</button>
           <button type="button" class="rep-btn" data-rep-esperar="${it.tk}">Ver en A seguir</button>`
         : yaEspera ? `<button type="button" class="rep-btn" data-rep-esperar="${it.tk}">Ya está en A seguir · ver</button>`
-                 : `<button type="button" class="rep-btn c" data-rep-esperar="${it.tk}">Esperar en A seguir</button>`}
+                 : `<button type="button" class="rep-btn c" data-rep-esperar="${it.tk}">+ A seguir</button>`}
       ${botonNoSigoHTML(it.tk)}
     </div></div>`;
 }
 
 function filaComprarEtfRep(it){
   const d = it.d;
+  // Si prefieres esperar un retroceso (17-dic-2026): la zona que tendría en A seguir.
+  const z = zonaEsperaRep(it, paramsEsperaRep(it));
+  const hoy = !z || !z.estado ? '' : (z.estado === 'dentro' ? ' · hoy está dentro'
+    : (z.estado === 'sobre' ? ` · hoy ${fmtNum(pctRep(z.cierre.valor, z.zona.hasta), 1)} % sobre` : ` · hoy ${fmtNum(-pctRep(z.cierre.valor, z.zona.desde), 1)} % bajo`));
   return `<div class="rep-fila">
     <div class="rep-head"><span class="rep-tk" data-rep-abrir="${it.tk}">${it.tk}</span>
       <span class="rep-nom">${escEsp(nombreRep(it))} · ${d.antes > 0 ? `sube de ${d.antes} % a ${d.ahora} %` : `entra con ${d.ahora} %`}</span></div>
     <div class="rep-txt" style="margin-top:3px;">${d.piso ? `Piso: vende todo si ${d.pisoSemanal ? 'el viernes ' : ''}cierra bajo <b>${fmtRep(d.piso, it)}</b>.` : ''}
       ${d.fase ? ` Fase ${d.fase} de Weinstein.` : ''}</div>
+    ${z && z.zona && !espera[it.tk] ? `<div class="rep-sub" style="margin-top:2px;">Si prefieres esperar un retroceso: zona de A seguir
+      <b class="mono">${fmtRep(z.zona.desde, it)} – ${fmtRep(z.zona.hasta, it)}</b>${hoy}.</div>` : ''}
     ${comentarioRepHTML(it)}
-    <div class="rep-btns"><a class="rep-btn c" href="#repCuadre">Ver cuánto comprar</a>${botonNoSigoHTML(it.tk)}</div>
+    <div class="rep-btns"><a class="rep-btn c" href="#repCuadre">Ver cuánto comprar</a>${botonSeguirRepHTML(it, '')}${botonNoSigoHTML(it.tk)}</div>
   </div>`;
+}
+
+// "+ A seguir" de cada ticker que no tienes (17-dic-2026). Si ya lo esperas,
+// lleva a su fila; si un reporte nuevo movió la zona o el stop, ofrece
+// actualizarla. cls: el color del botón mientras no está en A seguir.
+function botonSeguirRepHTML(it, cls){
+  const tk = it.tk;
+  if(espera[tk]){
+    const dif = esperaDifiereDelReporte(tk);
+    return dif ? `<button type="button" class="rep-btn r" data-esp-rep-actualizar="${tk}" title="${escEsp('El reporte cambió ' + dif.texto)}">Actualizar zona</button>`
+               : `<button type="button" class="rep-btn" data-rep-esperar="${tk}" title="Ya la esperas: toca para ir a su fila en A seguir">En A seguir ›</button>`;
+  }
+  if(!paramsEsperaRep(it)) return '<span></span>';
+  return `<button type="button" class="rep-btn ${cls === undefined ? 'c' : cls}" data-rep-esperar="${tk}" title="La manda a A seguir con los números del reporte">+ A seguir</button>`;
+}
+
+// Los números del reporte que se van con "+ A seguir", a la vista antes de
+// tocarlo (17-dic-2026).
+function paramsRepHTML(it, glob){
+  const pr = paramsEsperaRep(it);
+  if(!pr) return '';
+  const pv = precioRep(it).v;
+  const n = v => `<b>${fmtRep(v, it)}</b>`;
+  const distA = v => (pv > 0 && v > 0 && pv > v) ? ` (−${fmtNum((1 - v / pv) * 100, 1)} %)` : '';
+  const p = [];
+  if(pr.tipo === 'etf'){
+    const delRep = pr.origen === 'reporte';
+    if(pr.piso > 0){
+      const bajo = pv > 0 && pv < pr.piso;
+      p.push(`piso ${n(pr.piso)}${distA(pr.piso)}${pr.viernes ? ' al cierre del viernes' : ''}${delRep ? '' : ' (media 200 −2 %)'}`
+             + (bajo ? ' <span class="rep-mini-alerta">hoy está bajo el piso</span>' : ''));
+    } else if(pr.sinPiso) p.push('sin regla de piso');
+    if(delRep && pr.recompra > 0) p.push(`recompra al cerrar sobre ${n(pr.recompra)}`);
+    if(delRep && pr.sobreventa > 0) p.push(`sobreventa bajo ${n(pr.sobreventa)}`);
+  } else {
+    if(pr.stop > 0) p.push(`stop ${n(pr.stop)}${distA(pr.stop)}`);
+    if(pr.toma1 > 0) p.push(`tomas de 1/3 en ${n(pr.toma1)}${pr.toma2 > 0 ? ` y ${n(pr.toma2)}` : ''}`);
+  }
+  if(pr.peso !== null && pr.peso !== undefined){
+    let tu = '';
+    if(glob && pv > 0 && pr.stop > 0 && pv > pr.stop){
+      try {
+        const sz = sizingNueva(pv, pr.stop, sizing, glob, decSizing(it.tk));
+        if(sz && typeof sz.pesoFinal === 'number' && sz.pesoFinal > 0) tu = ` · tu regla ${fmtNum(sz.pesoFinal * 100, 0)} %`;
+      } catch(e){}
+    }
+    p.push(`peso <b>${pctTxtRep(pr.peso)}</b>&nbsp;%${tu}`);
+  }
+  return p.length ? `<div class="rep-mini-params">${p.join(' · ')}</div>` : '';
 }
 
 // ---- Chile: la regla del 30 % ----
@@ -19490,13 +19813,13 @@ function reportePrincipalHTML(R){
   const items = itemsReporte(R);
   const sigo = items.filter(it => sigueReporte(it.tk));
   const noSigo = items.filter(it => !sigueReporte(it.tk));
-  const vender = [], revisar = [], comprar = [], comprarEtf = [], mantenerNo = [], salieron = [], etfNo = [], infoTienes = [];
+  const vender = [], revisar = [], comprar = [], comprarEtf = [], mantenerNo = [], salieron = [], etfNo = [], criptoNo = [], infoTienes = [];
   sigo.forEach(it => {
     const pos = posDe(it);
     if(it.idea === 'Vender'){ (pos ? vender : salieron).push({it, pos}); return; }
     // Cripto: el reporte solo dice el peso, sin stop ni zona. No hay nada que
     // revisar, así que va en una línea y no como fila.
-    if(it.tipo === 'cripto'){ (pos ? infoTienes : etfNo).push({it}); return; }
+    if(it.tipo === 'cripto'){ (pos ? infoTienes : criptoNo).push({it}); return; }
     if(pos){ revisar.push({it, pos}); return; }
     if(it.tipo === 'etf'){ (it.idea === 'Comprar' || it.idea === 'Aumentar' ? comprarEtf : etfNo).push({it}); return; }
     if(it.idea === 'Comprar') comprar.push({it}); else mantenerNo.push({it});
@@ -19510,22 +19833,30 @@ function reportePrincipalHTML(R){
   }).length;
   const cargado = R.cargado ? new Date(R.cargado).toLocaleString('es-CL', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
 
-  // "Mantener · no las tienes": por dónde va el precio contra su zona.
-  const grupos = {dentro: [], sobre: [], bajo: [], nada: []};
-  mantenerNo.forEach(({it}) => {
-    const z = zonaRep(it);
-    const k = z && z.estado ? z.estado : 'nada';
-    grupos[k].push({it, z});
-  });
+  // "Mantener · no las tienes" y "ETF · no las tienes": por dónde va el
+  // precio contra su zona (en los ETF, la que tendría en A seguir: ver
+  // paramsEsperaRep). Cada fila trae "+ A seguir" y, debajo, los números del
+  // reporte que se van con él (17-dic-2026).
+  const agrupar = (lista, zonaDe) => {
+    const g = {dentro: [], sobre: [], bajo: [], nada: []};
+    lista.forEach(({it}) => { const z = zonaDe(it); g[z && z.estado ? z.estado : 'nada'].push({it, z}); });
+    return g;
+  };
+  const grupos = agrupar(mantenerNo, zonaRep);
+  const gruposEtf = agrupar(etfNo, it => zonaEsperaRep(it, paramsEsperaRep(it)));
   const filaMant = ({it, z}) => {
     const v = z && z.cierre ? z.cierre.valor : null;
     const extra = !z || !z.estado ? '' : (z.estado === 'dentro' ? fmtRep(v, it)
       : (z.estado === 'sobre' ? `+${fmtNum(pctRep(v, z.zona.hasta), 1)} %` : `−${fmtNum(-pctRep(v, z.zona.desde), 1)} %`));
-    return `<div class="rep-mini"><b data-rep-abrir="${it.tk}">${it.tk}</b><span>${fmtRep(it.d.zonaDesde, it)} – ${fmtRep(it.d.zonaHasta, it)}</span><span class="mono">${extra}</span>
-      ${!espera[it.tk] ? (it.d.zonaDesde > 0 ? `<button type="button" class="rep-btn" data-rep-esperar="${it.tk}">Esperar</button>` : '<span></span>')
-        : esperaDifiereDelReporte(it.tk) ? `<button type="button" class="rep-btn r" data-esp-rep-actualizar="${it.tk}" title="${escEsp(esperaDifiereDelReporte(it.tk).texto)}">Actualizar zona</button>`
-        : '<span class="rep-sub">en A seguir</span>'}${comentarioRepHTML(it, true)}</div>`;
+    const zonaTxt = it.tipo === 'etf' ? (z && z.zona ? `${fmtRep(z.zona.desde, it)} – ${fmtRep(z.zona.hasta, it)}` : 'sin nivel')
+      : `${fmtRep(it.d.zonaDesde, it)} – ${fmtRep(it.d.zonaHasta, it)}`;
+    return `<div class="rep-mini"><b data-rep-abrir="${it.tk}">${it.tk}</b><span>${zonaTxt}</span><span class="mono">${extra}</span>
+      ${botonSeguirRepHTML(it)}${paramsRepHTML(it, glob)}${comentarioRepHTML(it, true)}</div>`;
   };
+  const gruposHTML = (g, nada) => `${g.dentro.length ? `<p class="rep-sub-t c">Hoy dentro de su zona: puedes entrar al cierre</p>${g.dentro.map(filaMant).join('')}` : ''}
+        ${g.sobre.length ? `<p class="rep-sub-t">Sobre la zona: espera un retroceso</p>${g.sobre.map(filaMant).join('')}` : ''}
+        ${g.bajo.length ? `<p class="rep-sub-t">Bajo la zona: espera que vuelva</p>${g.bajo.map(filaMant).join('')}` : ''}
+        ${g.nada.length ? `<p class="rep-sub-t">${nada}</p>${g.nada.map(filaMant).join('')}` : ''}`;
 
   return `<div class="plat-block">
       <div class="rep-cab">
@@ -19554,13 +19885,16 @@ function reportePrincipalHTML(R){
       ${comprarEtf.length ? `<div class="plat-block rep-lista"><p class="rep-sub" style="margin:0 0 4px;">ETF · comprar ahora</p>${comprarEtf.map(({it}) => filaComprarEtfRep(it)).join('')}</div>` : ''}` : ''}
     ${mantenerNo.length ? `<p class="rep-sec n">Mantener · no las tienes</p>
       <div class="plat-block rep-lista">
-        ${grupos.dentro.length ? `<p class="rep-sub-t c">Hoy dentro de su zona: puedes entrar al cierre</p>${grupos.dentro.map(filaMant).join('')}` : ''}
-        ${grupos.sobre.length ? `<p class="rep-sub-t">Sobre la zona: espera un retroceso</p>${grupos.sobre.map(filaMant).join('')}` : ''}
-        ${grupos.bajo.length ? `<p class="rep-sub-t">Bajo la zona: espera que vuelva</p>${grupos.bajo.map(filaMant).join('')}` : ''}
-        ${grupos.nada.length ? `<p class="rep-sub-t">Sin precio</p>${grupos.nada.map(filaMant).join('')}` : ''}
+        <p class="rep-sub rep-lista-nota">“+ A seguir” la deja esperando con la zona, el stop, las tomas y el peso del reporte: el servidor te avisa al cierre si cierra en la zona.</p>
+        ${gruposHTML(grupos, 'Sin precio')}
+      </div>` : ''}
+    ${etfNo.length ? `<p class="rep-sec n">ETF · no las tienes</p>
+      <div class="plat-block rep-lista">
+        <p class="rep-sub rep-lista-nota">El reporte no trae zona para los ETF: la de A seguir va de su recompra (o de su piso, si no la trae) a +${ZONA_PCT} %, y el piso hace de stop.</p>
+        ${gruposHTML(gruposEtf, 'Sin precio o sin nivel')}
       </div>` : ''}
     ${infoTienes.length ? `<p class="rep-sub" style="margin:8px 0 0;">Lo tienes y el reporte lo mantiene: ${infoTienes.map(({it}) => `${it.tk.replace('-USD', '')} ${it.d.ahora} %`).join(' · ')}.</p>` : ''}
-    ${etfNo.length ? `<p class="rep-sub" style="margin:8px 0 0;">También en el reporte y no las tienes: ${etfNo.map(({it}) => `${it.tk.replace('-USD', '')} ${it.d.ahora} %`).join(' · ')}.</p>` : ''}
+    ${criptoNo.length ? `<p class="rep-sub" style="margin:8px 0 0;">También en el reporte y no las tienes: ${criptoNo.map(({it}) => `${it.tk.replace('-USD', '')} ${it.d.ahora} %`).join(' · ')}.</p>` : ''}
     ${salieron.length ? `<p class="rep-sec n">Salieron · no las tienes</p><p class="rep-txt">${salieron.map(({it}) => it.tk).join(' · ')} — nada que hacer.</p>` : ''}
     ${cuadreEtfRep(R)}
     ${noSigo.length ? `<details class="rep-nosigues" ${reporteNoSigoAbierto ? 'open' : ''}>
