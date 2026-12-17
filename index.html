@@ -6081,8 +6081,11 @@ var GLOSARIO_TEMAS = [
   {id:'cobertura', t:'Cobertura, núcleo y "se cortó por tiempo"', donde:'Explorar › resultado › línea de datos (Cobertura, Núcleo)', k:'cobertura nucleo cortado tiempo bajo el piso sp500 nasdaq',
    html:`<p>El <b>núcleo</b> es el S&amp;P 500 + el Nasdaq-100 + tu grilla. Si quedó completo, un número bajo de candidatas significa que de verdad no había. <b>Cobertura</b> = de cuántas de las revisables alcanzó a decidir. Las acciones bajo el piso del screener (precio, tamaño o volumen muy bajos) no se revisan a propósito: no pueden pasar el embudo.</p>
    <p>"Se cortó por tiempo" quiere decir que algo del núcleo quedó sin revisar: vuelve a ejecutar.</p>`},
-  {id:'datos-corrida', t:'Datos de la corrida', donde:'Explorar › al final, "Datos de la corrida" (se abre)', k:'datos corrida universo revisadas fuente tradingview yahoo',
-   html:`<p>El detalle técnico: cuántas había en el universo, cuántas se revisaron, de dónde salieron los datos (TradingView o Yahoo) y cuántas quedaron bajo el piso.</p>`},
+  {id:'datos-corrida', t:'Datos de la corrida', donde:'Explorar › al final, "Datos de la corrida" (se abre)', k:'datos corrida universo revisadas fuente tradingview yahoo sec',
+   html:`<p>El detalle técnico: cuántas había en el universo, cuántas se revisaron, de dónde salieron los datos (TradingView, la SEC o Yahoo) y cuántas quedaron bajo el piso.</p>`},
+  {id:'respaldo-sec', t:'Si TradingView no responde: la SEC', donde:'Explorar › Datos de la corrida (línea "Respaldo SEC")', k:'sec respaldo tradingview no responde capitalizacion crecimiento ttm sector sic adr año fiscal',
+   html:`<p>Cuando el screener de TradingView no contesta, la capitalización, el crecimiento y el sector salen de la <b>SEC</b>: los estados 10-K y 10-Q que cada empresa entrega al regulador. El crecimiento es el mismo que filtra TradingView (12 meses contra los 12 anteriores, <b>TTM</b>); si la empresa solo reporta años (20-F), es año fiscal contra el anterior y la cifra lleva <b>AÑO</b>. La capitalización es acciones en circulación × precio.</p>
+   <p>Lo que la SEC no da: el precio y las medias (siguen saliendo de Yahoo, más lento) y la capitalización de los ADR (la SEC no dice cuántas acciones representa cada uno). Eso lo intentan Yahoo y Nasdaq; si nadie lo da, la acción va a "Para revisar a mano". El sector y la industria salen del código SIC de la empresa, una clasificación más gruesa que la de TradingView.</p>`},
 ]},
 
 {id:'seguir', titulo:'A seguir: esperando entrada', intro:'La sala de espera entre "me interesa" y "la compré".', items:[
@@ -9831,7 +9834,8 @@ function explFmtCrec(a){
   const n = (typeof a.gB === 'number') ? a.gB : null;
   if(n === null) return '<span class="no">—</span>';
   const et = a.gF === 'ttm' ? '<span class="exp-ttm es-ttm">TTM</span>'
-           : a.gF === 'trimestral' ? '<span class="exp-ttm es-trim">TRIM</span>' : '';
+           : a.gF === 'trimestral' ? '<span class="exp-ttm es-trim">TRIM</span>'
+           : a.gF === 'anual' ? '<span class="exp-ttm es-trim" title="Año fiscal contra el anterior: la empresa no reporta trimestres a la SEC">AÑO</span>' : '';
   return `<span class="${n >= 0 ? 'ok' : 'no'}">${n}%</span> ${et}`;
 }
 
@@ -9993,11 +9997,13 @@ function explorarResultadoHTML(analisis){
     <div class="expl-roto">
       <b>Este resultado está incompleto: faltan los fundamentales.</b>
       Ninguna de las ${ff.pedidos} acciones que llegaron al filtro de capitalización trajo ese dato
-      desde Yahoo, así que el embudo se cortó ahí. <b>"0 candidatas" acá no significa que no
+      (ni TradingView, ni la SEC, ni Yahoo, ni Nasdaq), así que el embudo se cortó ahí. <b>"0 candidatas" acá no significa que no
       hubiera: significa que no se pudieron evaluar.</b> Por eso no cuadra con TradingView.
+      ${ff.tradingview && ff.tradingview.ok === false ? `<br><span class="expl-roto-tec">TradingView: ${String(ff.tradingview.motivo || '?').replace(/</g,'&lt;')}.</span>` : ''}
+      ${ff.sec ? `<br><span class="expl-roto-tec">SEC: ${String(ff.sec.motivo || '?').replace(/</g,'&lt;')}${ff.sec.pedidas ? ` (${ff.sec.conDatos || 0} de ${ff.sec.pedidas} con datos)` : ''}.</span>` : ''}
       ${ff.crumb && ff.crumb.tiene === false
-        ? `<br><span class="expl-roto-tec">Motivo: Yahoo no entregó el token de sesión (${String(ff.crumb.motivo).replace(/</g,'&lt;')}).</span>`
-        : `<br><span class="expl-roto-tec">Motivo: ${JSON.stringify(ff.motivosFicha || {}).replace(/</g,'&lt;')} · lote: ${JSON.stringify(ff.motivosLote || []).replace(/</g,'&lt;')}</span>`}
+        ? `<br><span class="expl-roto-tec">Yahoo: no entregó el token de sesión (${String(ff.crumb.motivo).replace(/</g,'&lt;')}).</span>`
+        : `<br><span class="expl-roto-tec">Yahoo: ${JSON.stringify(ff.motivosFicha || {}).replace(/</g,'&lt;')} · lote: ${JSON.stringify(ff.motivosLote || []).replace(/</g,'&lt;')}</span>`}
     </div>` : '';
 
   // ---- EL SEGUNDO LISTADO: LOS ETF (23-sep-2026) -------------------------
@@ -10381,8 +10387,8 @@ function explorarResultadoHTML(analisis){
      </div>
      ${explGrupoAbierto ? explGrupoDetalleHTML(explGrupoAbierto) : ''}
      <p class="exp-limite" style="color:var(--ink-faint); border-color:var(--hairline); background:var(--bg-field);">
-       <b>Hasta dónde llegan estas listas.</b> El sector y la industria de cada acción los entrega Yahoo junto con la
-       capitalización, y eso solo se pidió para las ${(alcance.conFundamentales||[]).length} que pasaron precio, volumen
+       <b>Hasta dónde llegan estas listas.</b> El sector y la industria de cada acción llegan junto con la
+       capitalización (de TradingView, la SEC o Yahoo), y eso solo se pidió para las ${(alcance.conFundamentales||[]).length} que pasaron precio, volumen
        y tendencia. Por eso acá aparecen ${conGrupo} de las ${acciones.length} revisadas: las que se cayeron en los
        primeros tres filtros nunca llegaron a tener sector conocido. Las cuentas del embudo (paso 2) sí son sobre
        las ${acciones.length}.</p>`,
@@ -10406,7 +10412,7 @@ function explorarResultadoHTML(analisis){
      ${filtrosHTML}`,
     // 4 · revisar a mano
     `<p class="expl-section-title">Para revisar a mano (${mano.length})</p>
-     <p class="expl-section-nota">Técnicamente sanas pero les faltó un dato que Yahoo no entregó. Esconderlas sería
+     <p class="expl-section-nota">Técnicamente sanas pero les faltó un dato que ninguna fuente entregó (TradingView, la SEC, Yahoo ni Nasdaq). Esconderlas sería
      peor que mostrarlas con la advertencia: el dato que falta se ve en TradingView en dos segundos.</p>
      ${mano.length ? mano.map(c => explorarTarjetaHTML(c, 'mano')).join('') : '<p class="expl-empty">Ninguna esta vez.</p>'}`,
   ];
@@ -10433,10 +10439,13 @@ function explorarResultadoHTML(analisis){
         ${embudo.bajoPisoTV ? `<br><span style="color:var(--ink-faint);">Bajo el piso de TradingView, sin revisar a propósito: <b>${embudo.bajoPisoTV}</b>
           (precio, capitalización o volumen bajo el mínimo del screener; no pueden pasar el embudo del método). La cobertura se mide contra el resto.</span>` : ''}
         ${ff ? `<br><span style="color:var(--ink-faint);">Fundamentales: <b>${ff.conCapitalizacion}</b> de ${ff.pedidos} con capitalización
-          (${ff.porLote ?? 0} por lote) · crecimiento: <b>${ff.conCrecimientoTTM ?? 0}</b> en TTM, <b>${ff.conCrecimientoTrimestral ?? 0}</b> en trimestral.</span>` : ''}
+          (${ff.porLote ?? 0} por lote) · crecimiento: <b>${ff.conCrecimientoTTM ?? 0}</b> en TTM, <b>${ff.conCrecimientoTrimestral ?? 0}</b> en trimestral${ff.conCrecimientoAnual ? `, <b>${ff.conCrecimientoAnual}</b> en año fiscal` : ''}.</span>` : ''}
         ${ff && ff.tradingview ? `<br><span style="color:var(--ink-faint);">Fuente principal: ${ff.tradingview.ok
           ? `<b>screener de TradingView</b> — ${ff.tradingview.filas} acciones en ${fmtNum(ff.tradingview.segundos || 0, 1)} s (piso: precio ≥ ${ff.tradingview.piso.precio}, cap. ≥ ${fmtNum(ff.tradingview.piso.capB, 1)} B, vol. ≥ ${fmtNum(ff.tradingview.piso.volM, 1)} M; bajar un slider bajo el piso no trae acciones nuevas)`
-          : `TradingView no respondió (${String(ff.tradingview.motivo || '?').replace(/</g,'&lt;')}), se usó Yahoo`}</span>` : ''}
+          : `TradingView no respondió (${String(ff.tradingview.motivo || '?').replace(/</g,'&lt;')}): precio y medias de Yahoo (un historial por acción, más lento); ${ff.sec && ff.sec.conDatos ? 'capitalización, crecimiento y sector de la <b>SEC</b>, y lo que faltó, de Yahoo y Nasdaq' : 'fundamentales de Yahoo y Nasdaq'}`}</span>` : ''}
+        ${ff && ff.sec && ff.sec.pedidas ? `<br><span style="color:var(--ink-faint);">Respaldo SEC: <b>${ff.sec.conDatos || 0}</b> de ${ff.sec.pedidas} con datos
+          (${ff.sec.desdeCache || 0} de la caché, ${ff.sec.peticiones === 1 ? '1 petición' : (ff.sec.peticiones || 0) + ' peticiones'} en ${fmtNum(ff.sec.segundos || 0, 1)} s) · capitalización <b>${ff.sec.conCapitalizacion || 0}</b>,
+          crec. BPA <b>${ff.sec.conCrecBpa || 0}</b>, crec. ventas <b>${ff.sec.conCrecVentas || 0}</b>, sector <b>${ff.sec.conSector || 0}</b>${ff.sec.motivo && ff.sec.motivo !== 'ok' ? ` · ${String(ff.sec.motivo).replace(/</g,'&lt;')}` : ''}.</span>` : ''}
         ${typeof embudo.metricasPorLote === 'number' ? `<br><span style="color:var(--ink-faint);">Precio y medias: <b>${embudo.metricasPorLote}</b> por lote${
           embudo.diagLote && embudo.diagLote.peticiones ? ` (${embudo.diagLote.peticiones} peticiones)` : ''} · <b>${embudo.metricasPorSerie ?? 0}</b> por historial completo.</span>` : ''}
       </div>
@@ -10800,7 +10809,7 @@ function exportarExplorarExcel(finales, mano, etfs, fuera, meta, det){
     ['Motor', 'Motor de negocio (tabla de la app) o, si la empresa no está en ella, su industria. Explorar deja una candidata por motor.', c => c.mo ? c.mo.nombre : ''],
     ['Qué hace', 'A qué se dedica la empresa: tabla de la app o, si no está, el resumen de Yahoo (en inglés).', c => c.pf ? c.pf[1] : (c.fi && c.fi.perfil && c.fi.perfil.resumen ? c.fi.perfil.resumen + ' (Yahoo, en inglés)' : '')],
     ['Nombre', 'Nombre de la empresa.', c => c.x.n || ''],
-    ['Sector', 'Sector según la fuente de la corrida (TradingView o Yahoo).', c => c.x.se || ''],
+    ['Sector', 'Sector según la fuente de la corrida (TradingView, la SEC —código SIC— o Yahoo).', c => c.x.se || ''],
     ['Industria', 'Industria según la fuente de la corrida.', c => c.x.ind || ''],
     ['Precio USD (corrida)', 'Precio cuando corrió Explorar (fecha en Notas). El de hoy está en "Precio actual USD".', c => num(c.x.p)],
     ['Media 50', 'Media simple de 50 días al momento de la corrida.', c => num(c.x.c50)],
@@ -10812,7 +10821,7 @@ function exportarExplorarExcel(finales, mano, etfs, fuera, meta, det){
     ['Próximos resultados', 'Fecha del próximo reporte trimestral, o "ninguno hasta …" si el calendario no lo muestra.', c => c.rp ? c.rp : (c.rpS ? 'ninguno hasta ' + c.rpS : '')],
     ['Días hábiles a resultados', 'Días hábiles desde hoy hasta los resultados. Regla: no comprar si faltan 5 o menos.', c => (c.dh !== null && c.dh >= 0) ? c.dh : null],
     ['Cap. B', 'Capitalización bursátil, en miles de millones de USD.', c => num(c.x.cB)],
-    ['Crec. BPA %', 'Crecimiento del BPA que usó el embudo (TTM o último trimestre contra el mismo del año anterior).', c => num(c.x.gB)],
+    ['Crec. BPA %', 'Crecimiento del BPA que usó el embudo: TTM (TradingView o la SEC); último trimestre contra el mismo del año anterior si solo lo dio Yahoo; o año fiscal contra el anterior si la empresa solo reporta años a la SEC.', c => num(c.x.gB)],
     ['Crec. ventas %', 'Crecimiento de las ventas que usó el embudo.', c => num(c.x.gV)],
     ['Volumen 90d M', 'Volumen promedio diario de 90 días, en millones de acciones.', c => num(c.x.v)],
     ['Monto diario US$ M', 'Precio × volumen promedio: millones de dólares transados al día (la liquidez del método 2).', c => num(c.x.mo)],
